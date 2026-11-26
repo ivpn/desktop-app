@@ -130,25 +130,29 @@ func makeDialer(certHashes []string, serverName string, dialTimeout time.Duratio
 		}
 		connstate := c.ConnectionState()
 		var lastErr error = nil
-		for _, peercert := range connstate.PeerCertificates {
-			der, err := x509.MarshalPKIXPublicKey(peercert.PublicKey)
-			if err != nil {
-				lastErr = err
-				continue
+		// Only the certificates of the verified chains are checked.
+		// (PeerCertificates must not be used here: it contains everything the server sent,
+		// including the certificates which were not used for the verification of the connection)
+		for _, chain := range connstate.VerifiedChains {
+			for _, cert := range chain {
+				der, err := x509.MarshalPKIXPublicKey(cert.PublicKey)
+				if err != nil {
+					lastErr = err
+					continue
+				}
+
+				hash := sha256.Sum256(der)
+				certBase64hash := base64.StdEncoding.EncodeToString(hash[:])
+
+				if findPinnedKey(certHashes, certBase64hash) {
+					return c, nil // Pinned Key found
+				}
 			}
-
-			hash := sha256.Sum256(der)
-			certBase64hash := base64.StdEncoding.EncodeToString(hash[:])
-
-			if err != nil {
-				log.Error(err)
-			}
-
-			if findPinnedKey(certHashes, certBase64hash) {
-				return c, nil // Pinned Key found
-			}
-
 		}
+
+		// The connection is rejected: close it (the result of closing is not important)
+		c.Close()
+
 		if lastErr != nil {
 			return nil, fmt.Errorf("certificate check error: pinned certificate key not found: %w", lastErr)
 		}
