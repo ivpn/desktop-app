@@ -101,7 +101,7 @@ type dialer func(network, addr string) (net.Conn, error)
 
 func makeDialer(certHashes []string, serverName string, dialTimeout time.Duration) dialer {
 	if len(certHashes) == 0 {
-		log.Warning("No pinned certificates for ", _apiHost)
+		log.Warning("No pinned certificates for ", serverName)
 		return nil
 	}
 
