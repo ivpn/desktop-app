@@ -71,7 +71,7 @@ jobs:
       - name: Install deps
         run: sudo apt-get install rpm libiw-dev
 
-      - uses: ruby/setup-ruby@14594264cd68ce8a2345dd349bc3d138a4ef85c8 # v1.327.0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: 2.7
           bundler-cache: false
