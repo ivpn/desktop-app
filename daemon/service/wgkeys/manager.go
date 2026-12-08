@@ -247,20 +247,12 @@ func (m *KeysManager) generateKeys(onlyUpdateIfNecessary bool) (retErr error) {
 	}
 
 	// Generate keys for Key Encapsulation Mechanism using post-quantum cryptographic algorithms
-	var kemKeys types.KemPublicKeys
+	var kemKeys *types.KemPublicKeys
 	kemHelper, err := createKemHelper()
 	if err != nil {
 		log.Error("Failed to generate KEM keys: ", err)
 	} else {
-		kemKeys.KemLibraryVersion = kemHelper.GetPublicKeyLiboqsVersion()
-		kemKeys.KemPublicKey_Kyber1024, err = kemHelper.GetPublicKey(kem.AlgName_Kyber1024)
-		if err != nil {
-			log.Error(err)
-		}
-		kemKeys.KemPublicKey_ClassicMcEliece348864, err = kemHelper.GetPublicKey(kem.AlgName_ClassicMcEliece348864)
-		if err != nil {
-			log.Error(err)
-		}
+		kemKeys = kemHelper.PublicKeys()
 	}
 
 	var (
@@ -305,13 +297,10 @@ func (m *KeysManager) generateKeys(onlyUpdateIfNecessary bool) (retErr error) {
 		}
 
 		if kemHelper != nil {
-			if len(resp.KemCipher_Kyber1024) == 0 && len(resp.KemCipher_ClassicMcEliece348864) == 0 {
+			if len(resp.Kem.Ciphers) == 0 {
 				log.Warning("The server did not respond with KEM ciphers. The WireGuard PresharedKey has not been initialized!")
 			} else {
-				if err := kemHelper.SetCipher(kem.AlgName_Kyber1024, resp.KemCipher_Kyber1024); err != nil {
-					log.Error(err)
-				}
-				if err := kemHelper.SetCipher(kem.AlgName_ClassicMcEliece348864, resp.KemCipher_ClassicMcEliece348864); err != nil {
+				if err := kemHelper.SetCiphers(resp.Kem); err != nil {
 					log.Error(err)
 				}
 
@@ -319,7 +308,7 @@ func (m *KeysManager) generateKeys(onlyUpdateIfNecessary bool) (retErr error) {
 				if err != nil {
 					log.Error(fmt.Sprintf("Failed to decode KEM ciphers! (%s). Generating new keys without PresharedKey...", err))
 					kemHelper = nil
-					kemKeys = types.KemPublicKeys{}
+					kemKeys = nil
 					continue
 				}
 			}

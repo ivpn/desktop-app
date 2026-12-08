@@ -29,8 +29,11 @@ package kem
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/ivpn/desktop-app/daemon/api/types"
 )
 
 type Kem_Algo_Name string
@@ -75,25 +78,29 @@ func CreateHelper(kemHelperBinaryPath string, kemAlgorithms []Kem_Algo_Name) (*K
 	return helper, nil
 }
 
-func (k KemHelper) GetPublicKey(kemAlgoName Kem_Algo_Name) (string, error) {
-	idx, err := k.getAlgoIndex(kemAlgoName)
-	if err != nil {
-		return "", err
+// PublicKeys returns the public keys to send to the API server.
+// The keys are in the order used for the PresharedKey calculation.
+func (k *KemHelper) PublicKeys() *types.KemPublicKeys {
+	keys := &types.KemPublicKeys{LibraryVersion: k.liboqsVersion}
+	for idx, alg := range k.algorithms {
+		keys.PublicKeys = append(keys.PublicKeys, types.KemPublicKey{Alg: string(alg), Key: k.publicKeys[idx]})
 	}
-	return k.publicKeys[idx], nil
+	return keys
 }
 
-func (k KemHelper) GetPublicKeyLiboqsVersion() string {
-	return k.liboqsVersion
-}
-
-func (k KemHelper) SetCipher(kemAlgoName Kem_Algo_Name, cipher string) error {
-	idx, err := k.getAlgoIndex(kemAlgoName)
-	if err != nil {
-		return err
+// SetCiphers saves the ciphers received from the API server.
+// Ciphers of unknown algorithms are skipped and reported in the returned error.
+func (k *KemHelper) SetCiphers(ciphers types.KemCiphers) error {
+	var errs []error
+	for _, c := range ciphers.Ciphers {
+		idx, err := k.getAlgoIndex(Kem_Algo_Name(c.Alg))
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		k.ciphers[idx] = c.Cipher
 	}
-	k.ciphers[idx] = cipher
-	return nil
+	return errors.Join(errs...)
 }
 
 func (k *KemHelper) CalculatePresharedKey() (presharedKeyBase64 string, retErr error) {
@@ -101,7 +108,7 @@ func (k *KemHelper) CalculatePresharedKey() (presharedKeyBase64 string, retErr e
 	if err != nil {
 		return "", fmt.Errorf("KemHelper error: %w", err)
 	}
-	if err := k.decodeCiphers(k.ciphers); err != nil {
+	if err := k.decodeCiphers(); err != nil {
 		return "", err
 	}
 	if len(k.privateKeys) == 0 {
@@ -123,7 +130,7 @@ func (k *KemHelper) CalculatePresharedKey() (presharedKeyBase64 string, retErr e
 	return base64.StdEncoding.EncodeToString(hasher.Sum(nil)), nil
 }
 
-func (k KemHelper) getAlgoIndex(alg Kem_Algo_Name) (index int, err error) {
+func (k *KemHelper) getAlgoIndex(alg Kem_Algo_Name) (index int, err error) {
 	for idx, a := range k.algorithms {
 		if a == alg {
 			return idx, nil
@@ -137,11 +144,8 @@ func (k *KemHelper) generateKeys() (retErr error) {
 	return retErr
 }
 
-func (k *KemHelper) decodeCiphers(cipherBase64 []string) (retErr error) {
-	if len(k.algorithms) != len(cipherBase64) {
-		return fmt.Errorf("KemHelper error: unexpected count of ciphers to decode")
-	}
-	k.secrets, retErr = DecodeCipherMulti(k.kemHelperPath, k.algorithms, k.privateKeys, cipherBase64)
+func (k *KemHelper) decodeCiphers() (retErr error) {
+	k.secrets, retErr = DecodeCipherMulti(k.kemHelperPath, k.algorithms, k.privateKeys, k.ciphers)
 	if retErr != nil {
 		k.secrets = []string{}
 	}
