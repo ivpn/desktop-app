@@ -39,8 +39,10 @@ import (
 type Kem_Algo_Name string
 
 const (
-	AlgName_Kyber1024             Kem_Algo_Name = "Kyber1024"
+	AlgName_MlKem1024             Kem_Algo_Name = "ML-KEM-1024"
 	AlgName_ClassicMcEliece348864 Kem_Algo_Name = "Classic-McEliece-348864"
+	//AlgName_HQC5                  Kem_Algo_Name = "HQC-5"
+	//AlgName_Kyber1024             Kem_Algo_Name = "Kyber1024"
 )
 
 type KemHelper struct {
@@ -54,7 +56,7 @@ type KemHelper struct {
 }
 
 func GetDefaultKemAlgorithms() []Kem_Algo_Name {
-	return []Kem_Algo_Name{AlgName_Kyber1024, AlgName_ClassicMcEliece348864}
+	return []Kem_Algo_Name{AlgName_MlKem1024, AlgName_ClassicMcEliece348864}
 }
 
 // Initialize KEM helper and generate Key pairs
