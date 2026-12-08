@@ -8,7 +8,7 @@
 #include "jsmn.h"
 #include "base64.h"
 
-#define APP_VERSION "1.1.0"
+#define APP_VERSION "1.2.0"
 
 #define SUCCESS 0
 #define ERROR	-1
@@ -349,26 +349,31 @@ void print_version() {
 
 void print_usage(const char* program_name) {
 	printf("Usage:\n");
+	printf("  %s <command> [<kem_algorithm_name>]\n"
+		"  Key exchange: client 'genkeys' -> sends 'pub' -> server 'encpsk' -> returns 'cipher'\n"
+		"                -> client 'decpsk' -> both sides have the same 'secret'.\n"
+		"  JSON input is read from stdin; all keys/secrets are base64.\n"
+		"\n"
+		, program_name);
 	printf("  %s version\n"
 		"      -  print version info\n"
 		, program_name);
-	printf(	"  %s genkeys [<kem_algorithm_name>]\n"
-			"      -  generate public and private keys\n"
-			"      -  no input data required\n"
-			"      -  output format:  '{\"priv\":\"...\", \"pub\":\"...\", \"lib_ver\":\"...\"}'\n"
-		, program_name);
-	printf("  %s encpsk  [<kem_algorithm_name>]>]\n"
-			"      -  generate cipher text (encode PresharedKey using public key)\n"
-			"      -  input format : '{\"pub\":\"...\"}'\n"
-			"      -  output format: '{\"secret\":\"...\", \"cipher\":\"...\"}'\n"
-		, program_name);
-	printf("  %s decpsk  [<kem_algorithm_name>]\n"
-			"      -  decode cipher text into PresharedKey (using private key)\n"
-			"      -  input format : '{\"cipher\":\"...\", \"priv\":\"...\"}'\n"
-			"      -  output format: '{\"secret\":\"...\"}'\n"
-		, program_name);
 	printf("  %s list_kems\n"
-		"      -  list of supported KEM's (key encapsulation mechanisms)\n"
+		"      -  list KEM algorithms available in this build\n"
+		, program_name);
+	printf("  %s genkeys <kem_algorithm_name>\n"
+		"      -  (client) generate a new key pair: keep 'priv', send 'pub' to the server\n"
+		"      -  output: '{\"priv\":\"...\", \"pub\":\"...\", \"lib_ver\":\"...\"}'\n"
+		, program_name);
+	printf("  %s encpsk <kem_algorithm_name>\n"
+		"      -  (server) generate a random secret and encapsulate it with the client's 'pub'; send 'cipher' to the client\n"
+		"      -  input : '{\"pub\":\"...\"}'\n"
+		"      -  output: '{\"secret\":\"...\", \"cipher\":\"...\"}'\n"
+		, program_name);
+	printf("  %s decpsk <kem_algorithm_name>\n"
+		"      -  (client) recover the same secret from 'cipher' using 'priv'\n"
+		"      -  input : '{\"cipher\":\"...\", \"priv\":\"...\"}'\n"
+		"      -  output: '{\"secret\":\"...\"}'\n"
 		, program_name);
 }
 

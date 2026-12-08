@@ -9,5 +9,6 @@ daemon/References/Windows/OpenVPN/**/*.inf binary
 *.sh text eol=lf
 daemon/References/Linux/etc/client.down text eol=lf
 daemon/References/Linux/etc/client.up text eol=lf
+daemon/References/common/kem-helper/liboqs.conf text eol=lf
 
 ui/References/Linux/ui/IVPN.desktop text eol=lf

@@ -8,8 +8,10 @@ rem %2 - target architecture: x86_64 | arm64 (default: host arch)
 rem Update this line if using another version of VisualStudio or it is installed in another location
 set _VS_VARS_BAT="C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat"
 
-rem -= when _VERSION_LIBOQS not defined - will be used latest sources from github =-
-set _VERSION_LIBOQS=0.15.0
+rem -= liboqs version and algorithms: see liboqs.conf =-
+for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%~dp0liboqs.conf") do set "%%A=%%B"
+if not defined LIBOQS_MINIMAL_BUILD_ALGS ( echo ERROR: liboqs.conf not found or incomplete & goto :error )
+set "_VERSION_LIBOQS=%LIBOQS_VERSION%"
 
 set _SCRIPTDIR=%~dp0
 set _WORK_FOLDER=%_SCRIPTDIR%_out_windows
@@ -115,7 +117,7 @@ call :compile_binary || goto :error
     )
 
     cmake -GNinja .. ^
-        -DOQS_MINIMAL_BUILD="KEM_kyber_1024;KEM_classic_mceliece_348864;" ^
+        -DOQS_MINIMAL_BUILD=!LIBOQS_MINIMAL_BUILD_ALGS! ^
         -DCMAKE_BUILD_TYPE=Release ^
         -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded ^
         -DCMAKE_INSTALL_PREFIX=%_LIBOQS_INSTALL_FOLDER% ^
