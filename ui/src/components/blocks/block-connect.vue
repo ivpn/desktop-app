@@ -1,6 +1,6 @@
 <template>
   <div class="left_panel_block" style="margin-top: 26px">
-    <div style="display: flex; justify-content: space-between">
+    <div style="display: flex; justify-content: space-between; position: relative">
       <div>
         
         <div class="small_text" tabindex="0" >Your status is</div>
@@ -9,14 +9,17 @@
           <div class="large_text" tabindex="0" style="display: flex;">
             {{ protectedText }}  
             
-            <!-- Unhealthy connection notification. -->
-            <button v-if="isConnectionUnhealthy" class="noBordersBtn connectionWarningBtn" style="margin-left: 4px;">
-              <img src="@/assets/warning.svg" height="28"/>
+            <!-- Warnings: one icon; the popup lists all active warnings. -->
+            <button v-if="connectionWarnings.length > 0" class="noBordersBtn connectionWarningBtn" style="margin-left: 4px;">
+              <span class="connectionWarningIcon">
+                <img src="@/assets/warning.svg" height="28"/>
+              </span>
               <span class="connectionWarningPopup">
-                <strong>Unhealthy connection.</strong>
-                <br />
-                No traffic detected on the VPN tunnel.
-                This may be caused by a connectivity issue, network restriction, or a temporary disruption.
+                <span v-for="w in connectionWarnings" :key="w.title" class="connectionWarningItem">
+                  <strong>{{ w.title }}</strong>
+                  <br />
+                  {{ w.text }}
+                </span>
               </span>
             </button>
 
@@ -264,8 +267,19 @@ export default {
     isCanShowPauseMenu: function () {
       return this.isCanPause && this.isPauseMenuAllowed;
     },
-    isConnectionUnhealthy: function() {
-      return this.$store.getters["vpnState/isConnectionUnhealthy"];
+    connectionWarnings: function () {
+      let ret = [];
+      if (this.$store.getters["vpnState/isConnectionUnhealthy"])
+        ret.push({
+          title: "Unhealthy connection.",
+          text: "No traffic detected on the VPN tunnel. This may be caused by a connectivity issue, network restriction, or a temporary disruption.",
+        });
+      if (this.$store.getters["account/isWgWithoutPSK"])
+        ret.push({
+          title: "No quantum resistance.",
+          text: "The post-quantum key exchange failed, so WireGuard connections are not protected against future quantum computer attacks. Try regenerating the WireGuard keys in Settings → Connection.",
+        });
+      return ret;
     },
     // Single slot for Split Tunnel warnings: the view has room for one line.
     // Details and the fix are in the Split Tunnel settings (see the click handler).
@@ -409,14 +423,22 @@ $shadow:
 //----------------- Unhealthy connection -------------------------------------
 
 .connectionWarningBtn {
-  position: relative;
   display: inline-flex;
   align-items: center;
   margin: 0px; 
   padding: 0px;
 }
 
-.connectionWarningBtn:hover .connectionWarningPopup {
+// the popup arrow is attached to the icon (the icon moves with the status text length)
+.connectionWarningIcon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+}
+
+.connectionWarningBtn:hover .connectionWarningPopup,
+.connectionWarningBtn:hover .connectionWarningIcon::after {
   visibility: visible;
   opacity: 1;
   transition-delay: 0s;
@@ -429,10 +451,9 @@ $shadow:
   transition: visibility 0s linear 1.5s, opacity 0.3s ease 0.2s;
   position: absolute;
   top: calc(100% + 14px);
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 240px;
-  max-width: 240px;
+  // full width of the panel block (relative to the first line of the block)
+  left: 0;
+  right: 0;
   background-color: var(--background-color);
   border-radius: 14px;
   box-shadow: 0px 0px 34px rgba(0, 0, 0, var(--shadow-opacity-koef));
@@ -444,16 +465,28 @@ $shadow:
   z-index: 4;
 }
 
+.connectionWarningItem {
+  display: block;
+}
+.connectionWarningItem + .connectionWarningItem {
+  margin-top: 10px;
+}
+
 // upward-pointing arrow centered on icon
-.connectionWarningPopup::before {
+.connectionWarningIcon::after {
   content: "";
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: visibility 0s linear 1.5s, opacity 0.3s ease 0.2s;
   position: absolute;
-  top: -12px;
+  top: calc(100% + 2px);
   left: 50%;
   margin-left: -12px;
   border-width: 0 12px 12px 12px;
   border-style: solid;
   border-color: transparent transparent var(--background-color) transparent;
+  z-index: 5;
 }
 
 //------------------------------------------------------

@@ -191,6 +191,7 @@ export function InitTray(
         case "settings/serversFavoriteList":
         case "settings/hostsFavoriteListDnsNames":
         case "settings/showHosts":
+        case "settings/vpnType":
         case "account/session":
         case "isRequestingLocation":
         case "isRequestingLocationIPv6":
@@ -600,6 +601,9 @@ function GetStatusText() {
   else if (store.getters["vpnState/isDisconnecting"])
     retStr += "Disconnecting...";
   else retStr += "Disconnected";
+
+  if (store.getters["account/isWgWithoutPSK"])
+    retStr += `\nWireGuard: no quantum resistance`;
 
   // IPv4 location info
   let location = "";

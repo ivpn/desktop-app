@@ -84,6 +84,14 @@ func printState(w *tabwriter.Writer, state vpn.State, connected types.ConnectedR
 		fmt.Fprintf(w, "\t\tWARNING! Unhealthy Connection (no traffic detected for a while)\n")
 	}
 
+	// WireGuard keys without PresharedKey: the post-quantum key exchange failed
+	// Shown in any state, except when connected over OpenVPN
+	session := helloResp.Session
+	isConnectedOpenVPN := state == vpn.CONNECTED && connected.VpnType == ivpnclient.OpenVPN
+	if len(session.WgPublicKey) > 0 && !session.WgUsePresharedKey && !isConnectedOpenVPN {
+		fmt.Fprintf(w, "\t\tWARNING! WireGuard: Quantum Resistance is disabled (post-quantum key exchange failed)\n")
+	}
+
 	if len(serverInfo) > 0 {
 		fmt.Fprintf(w, "\t\t%v\n", serverInfo)
 		if len(exitServerInfo) > 0 {
