@@ -9,6 +9,7 @@
 icon.ico                                           = ui\References\Windows\Installer\icon.ico
 IVPN Service.exe                                   = daemon\bin\{ARCH}\IVPN Service.exe
 cli\ivpn.exe                                       = cli\bin\{ARCH}\cli\ivpn.exe
+ivpn-update-verify.exe                             = update-verify\bin\{ARCH}\ivpn-update-verify.exe
 etc\ca.crt                                         = daemon\References\common\etc\ca.crt
 etc\servers.json                                   = daemon\References\common\etc\servers.json
 etc\ta.key                                         = daemon\References\common\etc\ta.key

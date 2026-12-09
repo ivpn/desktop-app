@@ -92,9 +92,11 @@ fi
 
 _PATH_REL_REPO_DAEMON="./../../../daemon"
 _PATH_REL_REPO_CLI="./../../../cli"
+_PATH_REL_REPO_UPDATE_VERIFY="./../../../update-verify"
 _PATH_REL_REPO_UI="./../.."
 _PATH_ABS_REPO_DAEMON=""
 _PATH_ABS_REPO_CLI=""
+_PATH_ABS_REPO_UPDATE_VERIFY=""
 _PATH_ABS_REPO_UI=""
 
 # ============================== ARCHITECTURE =============================
@@ -121,6 +123,10 @@ if [ ! -d ${_PATH_REL_REPO_CLI} ]; then
   echo "[!] ERROR: daemon project not exists: '${_PATH_REL_REPO_CLI}'"
   exit -1
 fi
+if [ ! -d ${_PATH_REL_REPO_UPDATE_VERIFY} ]; then
+  echo "[!] ERROR: update-verify project not exists: '${_PATH_REL_REPO_UPDATE_VERIFY}'"
+  exit -1
+fi
 if [ ! -d ${_PATH_REL_REPO_UI} ]; then
   echo "[!] ERROR: UI sources folder not exists: '${_PATH_REL_REPO_UI}'"
   exit -1
@@ -135,6 +141,11 @@ _PATH_ABS_REPO_CLI="$( pwd )"
 CheckLastResult "[!] ERROR obtaining absolute path to CLI project"
 
 cd ${_SCRIPT_DIR}
+cd ${_PATH_REL_REPO_UPDATE_VERIFY} || CheckLastResult
+_PATH_ABS_REPO_UPDATE_VERIFY="$( pwd )"
+CheckLastResult "[!] ERROR obtaining absolute path to update-verify project"
+
+cd ${_SCRIPT_DIR}
 cd ${_PATH_REL_REPO_UI} || CheckLastResult
 _PATH_ABS_REPO_UI="$( pwd )"
 CheckLastResult "[!] ERROR obtaining absolute path to CLI project"
@@ -144,6 +155,7 @@ cd ${_SCRIPT_DIR}
 echo "    UI sources:     ${_PATH_ABS_REPO_UI}"
 echo "    Daemon sources: ${_PATH_ABS_REPO_DAEMON}"
 echo "    CLI sources:    ${_PATH_ABS_REPO_CLI}"
+echo "    Update-verify:  ${_PATH_ABS_REPO_UPDATE_VERIFY}"
 
 # ============================== BUILDING PROJECTS =============================
 echo "[+] Building IVPN Daemon (${_PATH_ABS_REPO_DAEMON})...";
@@ -186,6 +198,10 @@ cd ${_SCRIPT_DIR}
 echo "[+] Building IVPN CLI (${_PATH_ABS_REPO_CLI})...";
 ARCH_TARGET="${ARCH_TARGET}" ${_PATH_ABS_REPO_CLI}/References/macOS/build.sh -v ${_VERSION}
 CheckLastResult "[!] ERROR building IVPN CLI"
+
+echo "[+] Building ivpn-update-verify (${_PATH_ABS_REPO_UPDATE_VERIFY})...";
+ARCH_TARGET="${ARCH_TARGET}" ${_PATH_ABS_REPO_UPDATE_VERIFY}/References/macOS/build.sh
+CheckLastResult "[!] ERROR building ivpn-update-verify"
 
 echo ======================================================
 echo ================= Compiling UI =======================
@@ -275,6 +291,7 @@ mkdir -p "${_D}/cli" "${_D}/WireGuard" "${_D}/v2ray" "${_D}/dnscrypt-proxy" \
 
 CopyBinary "${_PATH_ABS_REPO_DAEMON}/bin/${ARCH_TARGET}/IVPN Agent"               "${_D}/IVPN Agent"
 CopyBinary "${_PATH_ABS_REPO_CLI}/References/macOS/_out_bin/${ARCH_TARGET}/ivpn"  "${_D}/cli/ivpn"
+CopyBinary "${_PATH_ABS_REPO_UPDATE_VERIFY}/References/macOS/_out_bin/${ARCH_TARGET}/ivpn-update-verify" "${_D}/ivpn-update-verify"
 CopyBinary "${_DEPS}/openvpn_inst/bin/openvpn"                                    "${_D}/openvpn"
 CopyBinary "${_DEPS}/obfs4proxy_inst/obfs4proxy"                                  "${_R}/obfsproxy/obfs4proxy"
 CopyBinary "${_DEPS}/v2ray_inst/v2ray"                                            "${_D}/v2ray/v2ray"

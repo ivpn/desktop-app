@@ -24,15 +24,18 @@ SET "MANIFEST_CI_FILE=%SCRIPTDIR%Installer\release-manifest-ci.txt"
 set APPVER=???
 set SERVICE_REPO=%SCRIPTDIR%..\..\..\daemon
 set CLI_REPO=%SCRIPTDIR%..\..\..\cli
+set UPDATE_VERIFY_REPO=%SCRIPTDIR%..\..\..\update-verify
 
 call :read_app_version 				|| goto :error
 echo     APPVER         : '%APPVER%'
 echo     ARCH           : '%_ARCH%'
 echo     SOURCES Service: %SERVICE_REPO%
 echo     SOURCES CLI    : %CLI_REPO%
+echo     SOURCES UpdateV: %UPDATE_VERIFY_REPO%
 
 call :build_service						|| goto :error
 call :build_cli								|| goto :error
+call :build_update_verify			|| goto :error
 call :build_ui								|| goto :error
 
 call :copy_files 							|| goto :error
@@ -70,6 +73,11 @@ goto :success
 	echo [*] Building IVPN CLI...
 	echo "%CLI_REPO%\References\Windows\build.bat"
 	call "%CLI_REPO%\References\Windows\build.bat" %APPVER% %_ARCH% || exit /b 1
+	goto :eof
+
+:build_update_verify
+	echo [*] Building ivpn-update-verify...
+	call "%UPDATE_VERIFY_REPO%\References\Windows\build.bat" %_ARCH% || exit /b 1
 	goto :eof
 
 :build_ui

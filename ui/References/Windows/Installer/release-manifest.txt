@@ -17,10 +17,11 @@
 icon.ico                                           = ui\References\Windows\Installer\icon.ico
 
 ; -------------------------------------------------------------------------
-; Go-compiled binaries (produced by build_service / build_cli steps)
+; Go-compiled binaries (produced by build_service / build_cli / build_update_verify steps)
 ; -------------------------------------------------------------------------
 IVPN Service.exe                                   = daemon\bin\{ARCH}\IVPN Service.exe
 cli\ivpn.exe                                       = cli\bin\{ARCH}\cli\ivpn.exe
+ivpn-update-verify.exe                             = update-verify\bin\{ARCH}\ivpn-update-verify.exe
 
 ; -------------------------------------------------------------------------
 ; Native C++ DLLs (VS output dirs use x64 / ARM64 naming)
