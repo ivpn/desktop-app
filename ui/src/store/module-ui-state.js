@@ -40,7 +40,7 @@ export default {
     //  state: AppUpdateStage.Downloading,
     //  error: null,
     //  readyToInstallBinary: "",
-    //  readyToInstallSignatureFile: "",
+    //  readyToInstallUpdateFile: "",
     //  downloadStatus: {
     //    contentLength: 0,
     //    downloaded:    0

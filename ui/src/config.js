@@ -25,11 +25,6 @@ function IsDebug() {
     return true;
   return false;
 }
-function GetResourcesPath() {
-  if (this.IsDebug()) 
-    return "extraResources";
-  return process.resourcesPath;
-}
 
 export default {
   MinRequiredDaemonVer: "3.16.1",
@@ -43,5 +38,4 @@ export default {
   URLApps: "https://www.ivpn.net/apps/",
 
   IsDebug,
-  GetResourcesPath,
 };

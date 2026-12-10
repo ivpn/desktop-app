@@ -431,7 +431,7 @@ int uninstall() {
       return hasErrors;
 }
 
-int update(char* dmgFile, char* signatureFile) {
+int update(char* dmgFile, char* updateFile) {
       logmes(LOG_INFO, "Updating IVPN ...");
 
       CFErrorRef error = NULL;
@@ -454,7 +454,7 @@ int update(char* dmgFile, char* signatureFile) {
 
       disconnectApp();
 
-      char *args[] = {dmgFile, signatureFile, NULL};
+      char *args[] = {dmgFile, updateFile, NULL};
       OSStatus ret = AuthorizationExecuteWithPrivileges(authRef, (const char*) "/Applications/IVPN.app/Contents/MacOS/IVPN Installer.app/Contents/MacOS/install.sh", kAuthorizationFlagDefaults, args, NULL);
      
       if (ret != errAuthorizationSuccess) 
@@ -533,7 +533,7 @@ int main(int argc, char **argv) {
       printf("    --uninstall_helper\n");
       printf("    --start_helper\n");
       printf("    --uninstall\n");
-      printf("    --update <DMG_with_update> <signature_file_of_the_DMG>\n");
+      printf("    --update <DMG_with_update> <update_file_of_the_DMG (update.v2.json)>\n");
       printf("    --is_helper_installation_required (returns exit code: 0 -> helper have to be installed)\n");
       return 1;
     }

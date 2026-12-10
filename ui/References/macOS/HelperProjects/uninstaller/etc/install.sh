@@ -1,15 +1,23 @@
 #!/bin/sh
 
-_source_dmg=$1
-_signature_file=$2
-_signature_file_tmp_decoded="$2.decoded"
-_pub_key_file="/Applications/IVPN.app/Contents/Resources/public.pem"
+# Arguments:
+#   $1 - DMG with the update
+#   $2 - update file of this DMG (update.v2.json)
+# Both files are given by an unprivileged process, so they are not trusted:
+# the script works only with its own copies of them, which only root can change,
+# and installs nothing until 'ivpn-update-verify' has accepted these copies.
+_source_dmg_untrusted=$1
+_update_file_untrusted=$2
 
 _volume=""
 
 _app_path="/Applications/IVPN.app"
 _app_plist="${_app_path}/Contents/Info.plist"
 _app_backup="${_app_path}.old"
+_update_verify_bin="${_app_path}/Contents/MacOS/ivpn-update-verify"
+
+# Folder for the copies of the DMG and the update file (only root can change its content)
+_work_dir=""
 
 # Ensure copied files are created with user-readable defaults even if parent process
 # runs with a restrictive umask (e.g. 077).
@@ -97,13 +105,11 @@ function StartApp
     echo "[!] App NOT started"
 }
 
-function CheckSignature
+function RemoveWorkDir
 {
-    echo "[+] Checking signature ..."
-    /usr/bin/openssl base64 -d -in "${_signature_file}" -out "${_signature_file_tmp_decoded}" || return 1
-    /usr/bin/openssl dgst -sha256 -verify "${_pub_key_file}" -signature "${_signature_file_tmp_decoded}" "${_source_dmg}" || { rm "${_signature_file_tmp_decoded}"; return 2; }
-    rm "${_signature_file_tmp_decoded}"
-    return 0
+    if [ ! -z "${_work_dir}" ] && [ -d "${_work_dir}" ]; then
+        rm -fr "${_work_dir}"
+    fi
 }
 
 # Can be executed after the update is installed, but before the app is started. 
@@ -133,32 +139,55 @@ function CheckSignature
 #     return 0
 # }
 
-if [ -z "${_source_dmg}" ]; then
+if [ -z "${_source_dmg_untrusted}" ]; then
   echoerr "Source dmg file not defined."
   exit 64
 fi
 
-if [ -z "${_signature_file}" ]; then
-  echoerr "Signature file not defined."
+if [ -z "${_update_file_untrusted}" ]; then
+  echoerr "Update file not defined."
   exit 64
 fi
 
-if [ ! -f "${_pub_key_file}" ]; then
-  echoerr "Public key file not exists '${_pub_key_file}'"
+if [ ! -x "${_update_verify_bin}" ]; then
+  echoerr "Update verifier not exists '${_update_verify_bin}'"
   exit 65
 fi
 
-if [ ! -f "${_source_dmg}" ]; then
-  echoerr "Source DMG file not exists '${_source_dmg}'"
+if [ ! -f "${_source_dmg_untrusted}" ]; then
+  echoerr "Source DMG file not exists '${_source_dmg_untrusted}'"
   exit 65
 fi
 
-if [ ! -f "${_signature_file}" ]; then
-  echoerr "Signature file not exists '${_signature_file}'"
+if [ ! -f "${_update_file_untrusted}" ]; then
+  echoerr "Update file not exists '${_update_file_untrusted}'"
   exit 65
 fi
 
-CheckSignature || { echoerr "Signature check failed"; exit 60; }
+_app_version=`defaults read "${_app_plist}" CFBundleShortVersionString`
+if [ -z "${_app_version}" ]; then
+    echoerr "Unable to determine installed version"
+    exit 69
+fi
+
+# The work folder is removed on every exit of the script
+trap RemoveWorkDir EXIT
+_work_dir=`mktemp -d /private/tmp/ivpn-update.XXXXXXXX`
+if [ -z "${_work_dir}" ] || [ ! -d "${_work_dir}" ]; then
+    echoerr "Failed to create the work folder"
+    exit 73
+fi
+# readable by everyone (the DMG is mounted from here), writable only by the owner (see 'umask' above)
+chmod 755 "${_work_dir}" || { echoerr "Failed to set access rights of the work folder"; exit 73; }
+
+_source_dmg="${_work_dir}/update.dmg"
+_update_file="${_work_dir}/update.v2.json"
+cp "${_source_dmg_untrusted}" "${_source_dmg}" && cp "${_update_file_untrusted}" "${_update_file}" \
+    || { echoerr "Failed to copy the update files"; exit 74; }
+
+echo "[+] Verifying the update ..."
+"${_update_verify_bin}" -info "${_update_file}" -installer "${_source_dmg}" -installed-version "${_app_version}" \
+    || { echoerr "Update verification failed"; exit 60; }
 
 echo "[+] Mounting '${_source_dmg}' ..."
 # Mount and get volume name.
@@ -182,19 +211,12 @@ fi
 if [ -d "${_app_path}" ]; then
 
     echo "[+] Checking versions ..."
-    _app_version=`defaults read "${_app_plist}" CFBundleShortVersionString`
     _app_version_src=`defaults read "${_app_plist_src}" CFBundleShortVersionString`
 
     if [ -z "${_app_version_src}" ]; then
         echoerr "Unable to determine update version"
         UnmountDMG
         exit 68
-    fi
-
-    if [ -z "${_app_version}" ]; then
-        echoerr "Unable to determine installed version"
-        UnmountDMG
-        exit 69
     fi
 
     if [ "${_app_version}" == "${_app_version_src}" ]; then

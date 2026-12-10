@@ -69,7 +69,7 @@ type Alias struct {
 	// If isArcIndependent!=true, the path will be updated: the "_<architecture>" will be added to filename
 	// (see 'DoRequestByAlias()' for details)
 	// Example:
-	//		The "updateInfo_macOS" on arm64 platform will use file "/macos/update_arm64.json" (NOT A "/macos/update.json")
+	//		The "updateInfo_macOS" on arm64 platform will use file "/macos/update_arm64.v2.json" (NOT A "/macos/update.v2.json")
 	isArcIndependent bool
 }
 
@@ -79,7 +79,7 @@ type Alias struct {
 // (see 'DoRequestByAlias()' for details)
 // Example:
 //
-//	The "updateInfo_macOS" on arm64 platform will use file "/macos/update_arm64.json" (NOT A "/macos/update.json")
+//	The "updateInfo_macOS" on arm64 platform will use file "/macos/update_arm64.v2.json" (NOT A "/macos/update.v2.json")
 const (
 	GeoLookupApiAlias string = "geo-lookup"
 )
@@ -87,26 +87,22 @@ const (
 var APIAliases = map[string]Alias{
 	GeoLookupApiAlias: {host: _apiHost, path: _geoLookupPath},
 
+	// Update information.
+	// Windows and macOS: the signed update file v2 (verified by 'ivpn-update-verify', see the 'update-verify' module)
 	"updateInfo_Linux":   {host: _updateHost, path: "/stable/_update_info/update.json"},
 	"updateSign_Linux":   {host: _updateHost, path: "/stable/_update_info/update.json.sign.sha256.base64"},
-	"updateInfo_macOS":   {host: _updateHost, path: "/macos/update.json"},
-	"updateSign_macOS":   {host: _updateHost, path: "/macos/update.json.sign.sha256.base64"},
-	"updateInfo_Windows": {host: _updateHost, path: "/windows/update.json"},
-	"updateSign_Windows": {host: _updateHost, path: "/windows/update.json.sign.sha256.base64"},
+	"updateInfo_macOS":   {host: _updateHost, path: "/macos/update.v2.json"},
+	"updateInfo_Windows": {host: _updateHost, path: "/windows/update.v2.json"},
 
 	"updateInfo_manual_Linux":   {host: _updateHost, path: "/stable/_update_info/update_manual.json"},
 	"updateSign_manual_Linux":   {host: _updateHost, path: "/stable/_update_info/update_manual.json.sign.sha256.base64"},
-	"updateInfo_manual_macOS":   {host: _updateHost, path: "/macos/update_manual.json"},
-	"updateSign_manual_macOS":   {host: _updateHost, path: "/macos/update_manual.json.sign.sha256.base64"},
-	"updateInfo_manual_Windows": {host: _updateHost, path: "/windows/update_manual.json"},
-	"updateSign_manual_Windows": {host: _updateHost, path: "/windows/update_manual.json.sign.sha256.base64"},
+	"updateInfo_manual_macOS":   {host: _updateHost, path: "/macos/update_manual.v2.json"},
+	"updateInfo_manual_Windows": {host: _updateHost, path: "/windows/update_manual.v2.json"},
 
 	"updateInfo_beta_Linux":   {host: _updateHost, path: "/stable/_update_info/update_beta.json"},
 	"updateSign_beta_Linux":   {host: _updateHost, path: "/stable/_update_info/update_beta.json.sign.sha256.base64"},
-	"updateInfo_beta_macOS":   {host: _updateHost, path: "/macos/update_beta.json"},
-	"updateSign_beta_macOS":   {host: _updateHost, path: "/macos/update_beta.json.sign.sha256.base64"},
-	"updateInfo_beta_Windows": {host: _updateHost, path: "/windows/update_beta.json"},
-	"updateSign_beta_Windows": {host: _updateHost, path: "/windows/update_beta.json.sign.sha256.base64"},
+	"updateInfo_beta_macOS":   {host: _updateHost, path: "/macos/update_beta.v2.json"},
+	"updateInfo_beta_Windows": {host: _updateHost, path: "/windows/update_beta.v2.json"},
 }
 
 var log *logger.Logger
@@ -285,7 +281,7 @@ func (a *API) DoRequestByAlias(apiAlias string, ipTypeRequired protocolTypes.Req
 	if !alias.isArcIndependent {
 		// If isArcIndependent!=true, the path will be updated: the "_<architecture>" will be added to filename
 		// Example:
-		//		The "updateInfo_macOS" on arm64 platform will use file "/macos/update_arm64.json" (NOT A "/macos/update.json"!)
+		//		The "updateInfo_macOS" on arm64 platform will use file "/macos/update_arm64.v2.json" (NOT A "/macos/update.v2.json"!)
 		if runtime.GOARCH != "amd64" {
 			extIdx := strings.Index(alias.path, ".")
 			if extIdx > 0 {

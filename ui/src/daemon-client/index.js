@@ -994,18 +994,17 @@ async function SessionStatus() {
 
 async function GetAppUpdateInfo(appUpdateType) {
   try {
+    // Windows and macOS: the signed update file v2 (verified by 'ivpn-update-verify').
+    // Linux: the app only notifies about a new version (updates are installed from the Linux repository).
     let apiAlias = "";
-    let apiAliasSign = "";
 
     if (appUpdateType === AppUpdateInfoType.Manual) {
       switch (Platform()) {
         case PlatformEnum.Windows:
           apiAlias = "updateInfo_manual_Windows";
-          apiAliasSign = "updateSign_manual_Windows";
           break;
         case PlatformEnum.macOS:
           apiAlias = "updateInfo_manual_macOS";
-          apiAliasSign = "updateSign_manual_macOS";
           break;
         case PlatformEnum.Linux:
           apiAlias = "updateInfo_manual_Linux";
@@ -1015,11 +1014,9 @@ async function GetAppUpdateInfo(appUpdateType) {
       switch (Platform()) {
         case PlatformEnum.Windows:
           apiAlias = "updateInfo_beta_Windows";
-          apiAliasSign = "updateSign_beta_Windows";
           break;
         case PlatformEnum.macOS:
           apiAlias = "updateInfo_beta_macOS";
-          apiAliasSign = "updateSign_beta_macOS";
           break;
         case PlatformEnum.Linux:
           apiAlias = "updateInfo_beta_Linux";
@@ -1029,48 +1026,28 @@ async function GetAppUpdateInfo(appUpdateType) {
       switch (Platform()) {
         case PlatformEnum.Windows:
           apiAlias = "updateInfo_Windows";
-          apiAliasSign = "updateSign_Windows";
           break;
         case PlatformEnum.macOS:
           apiAlias = "updateInfo_macOS";
-          apiAliasSign = "updateSign_macOS";
           break;
         case PlatformEnum.Linux:
-          // For Linux it is not required to get update signature
-          // because are not perform automatic update for Linux.
-          // We just notifying users about new update available.
-          // Info:
-          //    Linux update is based on Linux repository (standard way for linux platforms)
-          //    (all binaries are signed by PGP key)
-          //apiAliasSign = "updateSign_Linux";
           apiAlias = "updateInfo_Linux";
           break;
       }
     }
 
-    if (!apiAlias && !apiAliasSign) throw new Error("Unsupported platform");
+    if (!apiAlias) throw new Error("Unsupported platform");
 
     let updateInfoResp = await sendRecv({
       Command: daemonRequests.APIRequest,
       APIPath: apiAlias,
     });
 
-    let updateInfoSignResp = null;
-    if (apiAliasSign) {
-      updateInfoSignResp = await sendRecv({
-        Command: daemonRequests.APIRequest,
-        APIPath: apiAliasSign,
-      });
-    }
-
     let respRaw = null;
-    let signRespRaw = null;
     if (updateInfoResp) respRaw = updateInfoResp.ResponseData;
-    if (updateInfoSignResp) signRespRaw = updateInfoSignResp.ResponseData;
 
     return {
       updateInfoRespRaw: respRaw,
-      updateInfoSignRespRaw: signRespRaw,
     };
   } catch (e) {
     console.error("Failed to check latest update info: ", e);

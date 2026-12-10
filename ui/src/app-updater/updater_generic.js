@@ -27,8 +27,8 @@ import { AppUpdateStage } from "@/store/types";
 import { IsNewVersion } from "./helper";
 import { Platform, PlatformEnum } from "@/platform/platform";
 import {
-  ValidateDataOpenSSLCertificate,
-  ValidateFileOpenSSLCertificate,
+  VerifyUpdateInfo,
+  VerifyUpdateInstaller,
 } from "@/helpers/main_signature";
 
 const os = require("os");
@@ -70,29 +70,19 @@ async function checkUpdates(appUpdateType) {
   try {
     let updatesInfoData = await client.GetAppUpdateInfo(appUpdateType);
 
-    if (
-      !updatesInfoData ||
-      !updatesInfoData.updateInfoRespRaw ||
-      !updatesInfoData.updateInfoSignRespRaw
-    )
-      return null;
+    if (!updatesInfoData || !updatesInfoData.updateInfoRespRaw) return null;
 
-    if (
-      (await ValidateDataOpenSSLCertificate(
-        updatesInfoData.updateInfoRespRaw,
-        updatesInfoData.updateInfoSignRespRaw,
-        "IVPN_UpdateInfo"
-      )) !== true
-    ) {
-      console.error("Failed to validate application update info signature");
-      return null;
-    }
+    // The update file (update.v2.json) is not trusted and is not parsed here:
+    // only its "generic" value, as verified and returned by the tool, is used.
+    const updateFileRaw = `${updatesInfoData.updateInfoRespRaw}`;
+    const generic = JSON.parse(await VerifyUpdateInfo(updateFileRaw));
 
-    let updatesInfo = JSON.parse(`${updatesInfoData.updateInfoRespRaw}`);
-
-    if (!updatesInfo) return null;
-    if (!updatesInfo.generic || !updatesInfo.generic.version) return null;
-    return updatesInfo;
+    if (!generic || !generic.version) return null;
+    return {
+      generic: generic,
+      // not part of the server JSON: the update file itself, needed to verify the installer
+      _updateFileRaw: updateFileRaw,
+    };
   } catch (e) {
     if (e instanceof SyntaxError)
       console.error("[updater] parsing update file info error: ", e.message);
@@ -188,7 +178,7 @@ async function installMacOS(updateProgress) {
     [
       "--update",
       updateProgress.readyToInstallBinary,
-      updateProgress.readyToInstallSignatureFile,
+      updateProgress.readyToInstallUpdateFile,
     ],
     {
       stdio: "ignore",
@@ -212,6 +202,7 @@ export async function Install() {
   if (
     !updateProgress ||
     !updateProgress.readyToInstallBinary ||
+    !updateProgress.readyToInstallUpdateFile ||
     updateProgress.state != AppUpdateStage.ReadyToInstall
   ) {
     setState(null);
@@ -221,7 +212,7 @@ export async function Install() {
   console.log(
     "INSTALLING :",
     updateProgress.readyToInstallBinary,
-    updateProgress.readyToInstallSignatureFile
+    updateProgress.readyToInstallUpdateFile
   );
 
   setState({
@@ -229,16 +220,23 @@ export async function Install() {
   });
 
   try {
-    // validating certificate before start
-    if (
-      (await ValidateFileOpenSSLCertificate(
+    // verifying the update before start
+    try {
+      // The update must be newer than the installed version: the version of the daemon
+      // (the daemon and the UI are installed together)
+      const installedVersion = store.state.daemonVersion;
+      if (!installedVersion) throw new Error("daemon version undefined");
+
+      await VerifyUpdateInstaller(
+        updateProgress.readyToInstallUpdateFile,
         updateProgress.readyToInstallBinary,
-        updateProgress.readyToInstallSignatureFile
-      )) !== true
-    ) {
+        installedVersion
+      );
+    } catch (err) {
+      console.error("[updater] update verification failed: ", err);
       setState({
         state: AppUpdateStage.Error,
-        error: "Unable to start update: signature verification error",
+        error: "Unable to start update: verification error",
       });
       return;
     }
@@ -290,28 +288,6 @@ export async function Upgrade(latestVersionInfo) {
       setState({
         state: AppUpdateStage.Downloading,
       });
-      // DOWNLOAD SIGNATURE
-      let downloadedSignatureFile = null;
-      try {
-        downloadedSignatureFile = await Download(
-          latestVersionInfo.generic.signature
-        );
-      } catch (error) {
-        // failed to download (or failed or save)
-        setState({
-          state: AppUpdateStage.Error,
-          error: "Failed to download signature. Check connectivity",
-        });
-        return;
-      }
-
-      if (DownloadUpdateCancelled) {
-        setState({
-          updateState: AppUpdateStage.CancelledDownload,
-        });
-        return;
-      }
-
       // DOWNLOAD BINARY
       let downloadedFile = null;
       try {
@@ -335,11 +311,30 @@ export async function Upgrade(latestVersionInfo) {
         return;
       }
 
+      // SAVE THE UPDATE FILE
+      // (the file which describes the downloaded binary; both are verified before the installation)
+      const updateFile = downloadedFile + ".update.v2.json";
+      try {
+        if (!latestVersionInfo._updateFileRaw)
+          throw new Error("no update file data");
+        require("fs").writeFileSync(
+          updateFile,
+          latestVersionInfo._updateFileRaw
+        );
+      } catch (error) {
+        console.error("[updater] failed to save the update file: ", error);
+        setState({
+          state: AppUpdateStage.Error,
+          error: "Failed to save update information",
+        });
+        return;
+      }
+
       // ready to install
       setState({
         state: AppUpdateStage.ReadyToInstall,
         readyToInstallBinary: downloadedFile,
-        readyToInstallSignatureFile: downloadedSignatureFile,
+        readyToInstallUpdateFile: updateFile,
       });
     }
   } catch (e) {
