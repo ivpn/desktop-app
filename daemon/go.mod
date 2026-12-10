@@ -2,7 +2,7 @@ module github.com/ivpn/desktop-app/daemon
 
 go 1.26.0
 
-toolchain go1.26.3
+toolchain go1.26.12
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0
@@ -12,9 +12,9 @@ require (
 	github.com/parsiya/golnk v0.0.0-20221103095132-740a4c27c4ff
 	github.com/shirou/gopsutil/v4 v4.26.5
 	github.com/stretchr/testify v1.11.1
-	golang.org/x/net v0.49.0
+	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.12.0
-	golang.org/x/sys v0.41.0
+	golang.org/x/sys v0.51.0
 	golang.zx2c4.com/wireguard/wgctrl v0.0.0-20241231184526-a9ab2273dd10
 	golang.zx2c4.com/wireguard/windows v0.5.3
 )
@@ -37,7 +37,7 @@ require (
 	github.com/tklauser/go-sysconf v0.3.16 // indirect
 	github.com/tklauser/numcpus v0.11.0 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
-	golang.org/x/crypto v0.48.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.zx2c4.com/wireguard v0.0.0-20231211153847-12269c276173 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
