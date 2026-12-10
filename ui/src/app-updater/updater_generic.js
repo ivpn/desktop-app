@@ -297,16 +297,19 @@ export async function Upgrade(latestVersionInfo) {
         );
       } catch (error) {
         // failed to download (or failed or save) binary
-        setState({
-          state: AppUpdateStage.Error,
-          error: "Failed to download binary. Check connectivity",
-        });
-        return;
+        // (a cancelled download also ends here; it is handled below)
+        if (!DownloadUpdateCancelled) {
+          setState({
+            state: AppUpdateStage.Error,
+            error: "Failed to download binary. Check connectivity",
+          });
+          return;
+        }
       }
 
       if (DownloadUpdateCancelled) {
         setState({
-          updateState: AppUpdateStage.CancelledDownload,
+          state: AppUpdateStage.CancelledDownload,
         });
         return;
       }
@@ -342,35 +345,49 @@ export async function Upgrade(latestVersionInfo) {
   }
 }
 
+// Downloads the file into the temporary folder. Returns the path of the downloaded file.
+// The returned promise is always settled:
+//  - resolved: when all data is written and the file is closed;
+//  - rejected: when the download failed or was cancelled (the request is stopped then).
 async function Download(link, onProgress) {
   return await new Promise((resolve, reject) => {
     try {
       var path = require("path");
       var fs = require("fs");
       var https = require("https");
+      var stream = require("stream");
 
       let filename = link.substring(link.lastIndexOf("/") + 1);
       let outFilePath = path.join(os.tmpdir(), filename);
-
-      var file = fs.createWriteStream(outFilePath);
 
       // define timestamp variable of last time reported progress
       let lastProgressReported = new Date().getTime();
 
       let isConnectionEstablished = false;
-      DownloadRequest = https
+      const request = https
         .get(link, (res) => {
           if (res.statusCode != 200) {
-            if (DownloadRequest) DownloadRequest.destroy();
-            DownloadRequest = null;
+            request.destroy();
+            if (DownloadRequest === request) DownloadRequest = null;
             reject(new Error(`StatusCode: ${res.statusCode}`));
             return;
           }
 
           isConnectionEstablished = true;
 
-          // pipe to file
-          res.pipe(file);
+          // Write to file.
+          // The callback is called once: after all data is written and the file is closed,
+          // or with an error (connection lost, download cancelled, failed to write the file).
+          stream.pipeline(res, fs.createWriteStream(outFilePath), (err) => {
+            if (DownloadRequest === request) DownloadRequest = null;
+            if (err) {
+              console.log("Download error:", err);
+              request.destroy();
+              reject(err);
+              return;
+            }
+            resolve(outFilePath);
+          });
 
           let contentLength = res.headers["content-length"];
           let received = 0;
@@ -386,27 +403,24 @@ async function Download(link, onProgress) {
 
             if (onProgress) onProgress(contentLength, received);
           });
-
-          // finished
-          res.on("end", () => {
-            DownloadRequest = null;
-            resolve(outFilePath);
-          });
         })
         .on("error", (e) => {
           console.log("Download error:", e);
-          DownloadRequest = null;
+          if (DownloadRequest === request) DownloadRequest = null;
           reject(e);
         });
+      DownloadRequest = request;
 
       setTimeout(() => {
-        console.log("Connection to server: timeout");
-        if (isConnectionEstablished != true) CancelDownload();
+        if (isConnectionEstablished != true && !request.destroyed) {
+          console.log("Connection to server: timeout");
+          request.destroy(new Error("Connection timeout"));
+        }
       }, 5000);
 
-      DownloadRequest.setTimeout(10000, function () {
+      request.setTimeout(10000, function () {
         console.log("Download timeout");
-        reject("Timeout");
+        request.destroy(new Error("Timeout"));
       });
     } catch (e) {
       reject(e);
