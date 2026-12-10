@@ -8,7 +8,6 @@ etc\servers.json
 etc\ta.key
 devcon\devcon.exe
 OpenVPN\libpkcs11-helper-1.dll
-OpenVPN\openssl.exe
 OpenVPN\openvpn.exe
 OpenVPN\libssl-3-x64.dll
 OpenVPN\libcrypto-3-x64.dll

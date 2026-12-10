@@ -61,9 +61,8 @@ devcon\devcon.exe                                  = ui\References\Windows\Insta
 devcon\vcruntime140.dll                            = daemon\References\Windows\OpenVPN\{ARCH}\vcruntime140.dll
 
 ; -------------------------------------------------------------------------
-; OpenSSL
+; Visual C++ runtime (OpenVPN folder)
 ; -------------------------------------------------------------------------
-OpenVPN\openssl.exe                                = daemon\References\Windows\OpenVPN\{ARCH}\openssl.exe
 OpenVPN\vcruntime140.dll                           = daemon\References\Windows\OpenVPN\{ARCH}\vcruntime140.dll
 
 ; -------------------------------------------------------------------------

@@ -19,7 +19,6 @@ devcon\devcon.exe                                  = ui\References\Windows\Insta
 ; x86_64 only
 ; -------------------------------------------------------------------------
 [x86_64] OpenVPN\libpkcs11-helper-1.dll            = daemon\References\Windows\OpenVPN\{ARCH}\libpkcs11-helper-1.dll
-[x86_64] OpenVPN\openssl.exe                       = daemon\References\Windows\OpenVPN\{ARCH}\openssl.exe
 [x86_64] OpenVPN\openvpn.exe                       = daemon\References\Windows\OpenVPN\{ARCH}\openvpn.exe
 [x86_64] OpenVPN\libssl-3-x64.dll                  = daemon\References\Windows\OpenVPN\{ARCH}\libssl-3-x64.dll
 [x86_64] OpenVPN\libcrypto-3-x64.dll               = daemon\References\Windows\OpenVPN\{ARCH}\libcrypto-3-x64.dll
