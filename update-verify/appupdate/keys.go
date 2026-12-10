@@ -35,7 +35,7 @@ import (
 
 // The public keys of the update-signing keys.
 //
-//go:embed keys/rsa-1.pem keys/ed25519-1.pem
+//go:embed keys/rsa-1-public.pem keys/ed25519-1-public.pem
 var keyFiles embed.FS
 
 // An update file must be signed by all of these keys.
@@ -50,7 +50,7 @@ type trustedKey struct {
 func trustedKeys() ([]trustedKey, error) {
 	keys := make([]trustedKey, 0, len(trustedKeyIDs))
 	for _, id := range trustedKeyIDs {
-		pemData, err := keyFiles.ReadFile("keys/" + id + ".pem")
+		pemData, err := keyFiles.ReadFile("keys/" + id + "-public.pem")
 		if err != nil {
 			return nil, fmt.Errorf("trusted key '%s': %w", id, err)
 		}
