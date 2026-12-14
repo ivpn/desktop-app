@@ -5,7 +5,6 @@ module.exports = {
     "!**/buildHooks/*",
     "!**/public/*",
     "!**/References/*",
-    "!**/extraResources/*",
     "!{index.html,pre_build.js}",
     "!electron-builder.config.{js,ts,mjs,cjs}",
     "!electron.vite.config.{js,ts,mjs,cjs}",
@@ -49,10 +48,4 @@ module.exports = {
       },
     ],
   },
-  extraResources: [
-    {
-      from: "extraResources",
-      filter: ["**/*"],
-    },
-  ],
 };

@@ -73,6 +73,7 @@ ListCompiledBinaries=(
 "${_IMAGE_DIR}/IVPN.app/Contents/MacOS/IVPN"
 "${_IMAGE_DIR}/IVPN.app/Contents/MacOS/IVPN Agent"
 "${_IMAGE_DIR}/IVPN.app/Contents/MacOS/cli/ivpn"
+"${_IMAGE_DIR}/IVPN.app/Contents/MacOS/ivpn-update-verify"
 "${_IMAGE_DIR}/IVPN.app/Contents/MacOS/kem/kem-helper"
 "${_IMAGE_DIR}/IVPN.app/Contents/MacOS/IVPN Installer.app/Contents/MacOS/IVPN Installer"
 "${_IMAGE_DIR}/IVPN.app/Contents/MacOS/IVPN Installer.app"

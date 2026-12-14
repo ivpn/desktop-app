@@ -54,15 +54,14 @@ export async function GetPortInfoFilePath() {
   }
 }
 
-export async function GetOpenSSLBinaryPath() {
+// The tool that verifies an application update (see the 'update-verify' module)
+export async function GetUpdateVerifyBinaryPath() {
   switch (Platform()) {
     case PlatformEnum.macOS:
-      return "/usr/bin/openssl";
-    case PlatformEnum.Linux:
-      return "/usr/bin/openssl";
+      return "/Applications/IVPN.app/Contents/MacOS/ivpn-update-verify";
     case PlatformEnum.Windows: {
       let dir = await winInstallFolder();
-      return `${dir}\\OpenVPN\\openssl.exe`;
+      return `${dir}\\ivpn-update-verify.exe`;
     }
     default:
       throw new Error(`Not supported platform: '${os.platform()}'`);

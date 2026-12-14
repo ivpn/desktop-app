@@ -2,121 +2,69 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-import config from "@/config";
-import { GetOpenSSLBinaryPath } from "./main_platform";
+import { GetUpdateVerifyBinaryPath } from "./main_platform";
 
-// SIGNING EXAMPLE
-//    sign:
-//        openssl dgst -sha256 -sign private.pem -out sign.sha256 IVPN-2.12.17.dmg
-//    encode to base64:
-//        openssl base64 -in sign.sha256 -out sign.sha256.base64
-// SIGNATURE CHECK
-//    decode base64:
-//        openssl base64 -d -in sign.sha256.base64 -out sign2.sha256
-//    check sign:
-//        openssl dgst -sha256 -verify public.pem -signature sign2.sha256 IVPN-2.12.17.dmg
+// Application updates are verified by the 'ivpn-update-verify' tool (see the 'update-verify' module):
+// the signatures of the update file (RSA and Ed25519), its target platform and architecture,
+// the SHA-256 of the installer, and that the update is newer than the installed version.
+// The tool exits with code 0 only when everything it was asked to check is correct.
 
-async function executeOpenSSlCommand(opensslArgs) {
-  let opensslBin = await GetOpenSSLBinaryPath();
+// Runs the tool. Returns its standard output.
+// Throws when the tool could not be started or when the verification failed.
+async function runUpdateVerify(args) {
+  const bin = await GetUpdateVerifyBinaryPath();
 
   return new Promise((resolve, reject) => {
-    let spawn = require("child_process").spawn;
-
-    let logStringPrefix = "[OpenSSL call]";
-
-    try {
-      let cmd = spawn(opensslBin, opensslArgs);
-
-      cmd.on("error", (err) => {
-        console.log(`[ERROR] ${logStringPrefix}: ${err}`);
-        reject(err);
-      });
-
-      cmd.on("exit", (code) => {
-        resolve(code);
-      });
-    } catch (e) {
-      console.log(`Failed to run ${logStringPrefix}: ${e}`);
-      reject(e);
-    }
+    require("child_process").execFile(
+      bin,
+      args,
+      // maxBuffer: the tool does not read update files larger than 1 MiB
+      { windowsHide: true, maxBuffer: 2 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        if (error) {
+          const reason = stderr ? `${stderr}`.trim() : "";
+          reject(new Error(`[ivpn-update-verify] ${reason || error.message}`));
+          return;
+        }
+        resolve(stdout);
+      }
+    );
   });
 }
 
-export async function ValidateFileOpenSSLCertificate(
-  fileToValidate,
-  signSha256FileBase64
-) {
-  let tmpSignSha256File = signSha256FileBase64
-    .split(".")
-    .slice(0, -1)
-    .join(".");
-
-  let pubKeyPath = path.resolve(path.join(config.GetResourcesPath(), "public.pem"));
+// Verifies the update file (the content of 'update.v2.json').
+// Returns its verified "generic" value (JSON text): the only data of the file that may be used.
+// Throws when the verification failed.
+export async function VerifyUpdateInfo(updateFileData) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ivpn-update-"));
   try {
-    //    decode base64:
-    //        openssl base64 -d -in sign.sha256.base64 -out sign2.sha256
-    let retCode = await executeOpenSSlCommand([
-      "base64",
-      "-d",
-      "-in",
-      signSha256FileBase64,
-      "-out",
-      tmpSignSha256File,
-    ]);
-    if (retCode != 0) return false;
+    const updateFile = path.join(tmpDir, "update.v2.json");
+    fs.writeFileSync(updateFile, updateFileData);
 
-    //    check sign:
-    //        openssl dgst -sha256 -verify public.pem -signature sign2.sha256 IVPN-2.12.17.dmg
-    retCode = await executeOpenSSlCommand([
-      "dgst",
-      "-sha256",
-      "-verify",
-      pubKeyPath,
-      "-signature",
-      tmpSignSha256File,
-      fileToValidate,
-    ]);
-    if (retCode != 0) return false;
-  } catch (err) {
-    console.error("Signature verification error: ", err);
-    return false;
+    return await runUpdateVerify(["-info", updateFile]);
   } finally {
     try {
-      fs.unlinkSync(tmpSignSha256File);
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     } catch (e) {
       console.warn(e);
     }
   }
-
-  return true;
 }
 
-export async function ValidateDataOpenSSLCertificate(
-  dataToValidate,
-  sha256SignatureInBase64,
-  dataName
+// Verifies the update file, and that 'installerFile' is the installer of this update
+// and that the update is newer than 'installedVersion'.
+// Throws when the verification failed.
+export async function VerifyUpdateInstaller(
+  updateFile,
+  installerFile,
+  installedVersion
 ) {
-  let tmpFileToValidate = path.join(os.tmpdir(), `tmp_${dataName}`);
-  let tmpSignFileBase64 = tmpFileToValidate + ".sign.sha256.base64";
-  try {
-    fs.writeFileSync(tmpFileToValidate, dataToValidate);
-    fs.writeFileSync(tmpSignFileBase64, sha256SignatureInBase64);
-
-    let retValue = await ValidateFileOpenSSLCertificate(
-      tmpFileToValidate,
-      tmpSignFileBase64
-    );
-
-    return retValue;
-  } catch (err) {
-    console.error("Signature verification error: ", err);
-    return false;
-  } finally {
-    try {
-      fs.unlinkSync(tmpFileToValidate);
-      fs.unlinkSync(tmpSignFileBase64);
-    } catch (e) {
-      console.warn(e);
-    }
-  }
+  await runUpdateVerify([
+    "-info",
+    updateFile,
+    "-installer",
+    installerFile,
+    "-installed-version",
+    installedVersion,
+  ]);
 }
