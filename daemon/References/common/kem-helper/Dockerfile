@@ -1,4 +1,4 @@
-# Builds kem-helper for Linux (amd64) against glibc 2.34 (AlmaLinux 9).
+# Builds kem-helper for Linux (amd64) against glibc 2.17 (manylinux2014, CentOS 7 based).
 # Algorithms and liboqs version are taken from liboqs.conf.
 #
 # Build image:
@@ -19,11 +19,11 @@
 #   docker cp ivpn-kem-helper-container:/app/_out_linux/kem-helper-bin/kem-helper .
 #   docker rm ivpn-kem-helper-container
 
-FROM almalinux:9
+# The image is pinned by digest (the tag is informational only), so every build uses exactly the same image.
+FROM quay.io/pypa/manylinux2014_x86_64:2026.12.11-1@sha256:87d00d62fe5a878c2ac82a1b6dd025b930ff665db6204298eff11f5d13cd0c35
 
-# ninja-build is in the CRB repository
-RUN dnf install -y --enablerepo=crb gcc glibc-devel cmake ninja-build git && \
-    dnf clean all
+# gcc, cmake and git are part of the image; only ninja is missing
+RUN pipx install ninja
 
 WORKDIR /app
 COPY . .
