@@ -31,7 +31,7 @@ mkdir -pv ${BUILD_DIR}
 
 echo "******** Compiling (kem-helper)..."
 export CC="${_CC}"
-export CFLAGS="${_ARCH_FLAG} -isysroot ${_SDK}"
+export CFLAGS="${_ARCH_FLAG} -isysroot ${_SDK} -mmacosx-version-min=${_DEPLOY_MIN}"
 export MACOS_CMAKE_FLAGS="-DCMAKE_OSX_ARCHITECTURES=${ARCH_TARGET} -DCMAKE_OSX_DEPLOYMENT_TARGET=${_DEPLOY_MIN}"
 
 # When cross-compiling (ARCH_TARGET differs from the host), liboqs reads

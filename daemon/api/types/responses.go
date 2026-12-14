@@ -51,10 +51,15 @@ type ServiceStatusAPIResp struct {
 	Limit               int      `json:"limit"`                 // applicable for 'session limit' error
 }
 
+// KemCipher - cipher of a KEM algorithm
+type KemCipher struct {
+	Alg    string `json:"alg"`    // algorithm name (liboqs identifier)
+	Cipher string `json:"cipher"` // base64
+}
+
 // KemCiphers in use for KEM: to exchange WG PresharedKey
 type KemCiphers struct {
-	KemCipher_Kyber1024             string `json:"kem_cipher1,omitempty"` // (Kyber-1024) in use for KEM: to exchange WG PresharedKey
-	KemCipher_ClassicMcEliece348864 string `json:"kem_cipher2,omitempty"` // (Classic-McEliece-348864) in use for KEM: to exchange WG PresharedKey
+	Ciphers []KemCipher `json:"ciphers"`
 }
 
 // SessionNewResponse information about created session
@@ -71,10 +76,10 @@ type SessionNewResponse struct {
 	DeviceName    string               `json:"device_name,omitempty"`
 
 	WireGuard struct {
-		Status    int    `json:"status"`
-		Message   string `json:"message,omitempty"`
-		IPAddress string `json:"ip_address,omitempty"`
-		KemCiphers
+		Status    int        `json:"status"`
+		Message   string     `json:"message,omitempty"`
+		IPAddress string     `json:"ip_address,omitempty"`
+		Kem       KemCiphers `json:"kem"`
 	} `json:"wireguard"`
 }
 
@@ -87,8 +92,8 @@ type SessionNewErrorLimitResponse struct {
 // SessionsWireGuardResponse Sessions WireGuard response
 type SessionsWireGuardResponse struct {
 	APIErrorResponse
-	IPAddress string `json:"ip_address,omitempty"`
-	KemCiphers
+	IPAddress string     `json:"ip_address,omitempty"`
+	Kem       KemCiphers `json:"kem"`
 }
 
 // SessionStatusResponse session status response

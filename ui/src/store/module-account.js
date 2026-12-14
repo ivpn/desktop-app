@@ -20,6 +20,8 @@
 //  along with the UI for IVPN Client Desktop. If not, see <https://www.gnu.org/licenses/>.
 //
 
+import { VpnTypeEnum } from "@/store/types";
+
 const oneDay = 24 * 60 * 60 * 1000; // hours*minutes*seconds*milliseconds
 
 export default {
@@ -99,6 +101,15 @@ export default {
 
   getters: {
     isLoggedIn: (state) => !!state.session.Session,
+
+    // WireGuard is selected, but its keys have no PresharedKey
+    // (the post-quantum key exchange failed)
+    isWgWithoutPSK: (state, getters, rootState) => {
+      if (rootState.settings.vpnType !== VpnTypeEnum.WireGuard) return false;
+      return (
+        !!state.session.WgPublicKey && state.session.WgUsePresharedKey !== true
+      );
+    },
 
     isAccountStateExists: (state) => {
       return state.accountStatus != null;

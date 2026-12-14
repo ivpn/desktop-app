@@ -1,44 +1,31 @@
-# Build container image:
+# Builds kem-helper for Linux (amd64) against glibc 2.17 (manylinux2014, CentOS 7 based).
+# Algorithms and liboqs version are taken from liboqs.conf.
+#
+# Build image:
 #   docker build --tag ivpn-kem-helper .
 #
-# (EXAMPLE) Manual copy binary from container to host:
-#   docker run --name vpn-kem-helper-container -it ivpn-kem-helper /bin/bash         # this will run interactive shell in docker container. Run "exit" after execution of the following command to exit the container
-#   docker cp vpn-kem-helper-container:/app/_out_linux/kem-helper-bin/kem-helper .
-#   docker rm vpn-kem-helper-container
+# Test the binary interactively (inside the container):
+#   docker run --rm -it ivpn-kem-helper bash
+#     ./_out_linux/kem-helper-bin/kem-helper version
+#     ./_out_linux/kem-helper-bin/kem-helper list_kems
+#     ldd --version | head -1                                       # glibc of the build system
+#     objdump -T ./_out_linux/kem-helper-bin/kem-helper | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1   # max glibc required by the binary
+#     ./test/test.sh ML-KEM-1024 ./_out_linux/kem-helper-bin/kem-helper   # round-trip test (genkeys -> encpsk -> decpsk)
+#     exit
+#
+# Copy the binary to the host:
+#   docker run --rm ivpn-kem-helper sha256sum ./_out_linux/kem-helper-bin/kem-helper   # SHA-256 of the binary in the image
+#   docker create --name ivpn-kem-helper-container ivpn-kem-helper
+#   docker cp ivpn-kem-helper-container:/app/_out_linux/kem-helper-bin/kem-helper .
+#   docker rm ivpn-kem-helper-container
 
+# The image is pinned by digest (the tag is informational only), so every build uses exactly the same image.
+FROM quay.io/pypa/manylinux2014_x86_64:2026.12.11-1@sha256:87d00d62fe5a878c2ac82a1b6dd025b930ff665db6204298eff11f5d13cd0c35
 
-# Use CentOS 7 as the base image
-FROM centos:7
+# gcc, cmake and git are part of the image; only ninja is missing
+RUN pipx install ninja
 
-# Install Software Collection (SCL) repository
-RUN yum install -y centos-release-scl
-
-# Install GCC 7 and make
-RUN yum install -y devtoolset-7-gcc devtoolset-7-gcc-c++ make && \
-    echo "source scl_source enable devtoolset-7" >> /etc/bashrc
-
-# Install other dependencies
-RUN yum install -y astyle openssl-devel python3-pytest python3-pytest-xdist unzip xsltproc doxygen graphviz python3-yaml valgrind git wget
-
-# Install newer version of cmake from source
-RUN source /etc/bashrc && \
-    wget https://github.com/Kitware/CMake/releases/download/v3.21.1/cmake-3.21.1.tar.gz && \
-    tar -zxvf cmake-3.21.1.tar.gz && \
-    cd cmake-3.21.1 && \
-    ./bootstrap && \
-    make && \
-    make install
-
-# Install Ninja from source
-RUN wget https://github.com/ninja-build/ninja/releases/download/v1.10.2/ninja-linux.zip && \
-    unzip ninja-linux.zip && \
-    mv ninja /usr/local/bin/
-
-# Set the working directory
 WORKDIR /app
-
-# Copy your source code into the container
 COPY . .
 
-# Run your build script
-RUN source /etc/bashrc && KEM_HELPER_ALL_ALGS=true ./build.sh
+RUN ./build.sh

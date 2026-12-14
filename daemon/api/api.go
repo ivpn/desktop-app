@@ -44,10 +44,10 @@ const (
 	_updateHost            = "repo.ivpn.net"
 	_serversPath           = "v5/servers.json"
 	_apiPathPrefix         = "v4"
-	_sessionNewPath        = _apiPathPrefix + "/session/new"
+	_sessionNewPath        = "v5/session/new"
 	_sessionStatusPath     = _apiPathPrefix + "/session/status"
 	_sessionDeletePath     = _apiPathPrefix + "/session/delete"
-	_wgKeySetPath          = _apiPathPrefix + "/session/wg/set"
+	_wgKeySetPath          = "v5/session/wg/set"
 	_geoLookupPath         = _apiPathPrefix + "/geo-lookup"
 )
 
@@ -300,7 +300,7 @@ func (a *API) DoRequestByAlias(apiAlias string, ipTypeRequired protocolTypes.Req
 }
 
 // SessionNew - try to register new session
-func (a *API) SessionNew(accountID string, wgPublicKey string, kemKeys types.KemPublicKeys, forceLogin bool, captchaID string, captcha string, confirmation2FA string) (
+func (a *API) SessionNew(accountID string, wgPublicKey string, kemKeys *types.KemPublicKeys, forceLogin bool, captchaID string, captcha string, confirmation2FA string) (
 	*types.SessionNewResponse,
 	*types.SessionNewErrorLimitResponse,
 	*types.APIErrorResponse,
@@ -316,7 +316,7 @@ func (a *API) SessionNew(accountID string, wgPublicKey string, kemKeys types.Kem
 	request := &types.SessionNewRequest{
 		AccountID:       accountID,
 		PublicKey:       wgPublicKey,
-		KemPublicKeys:   kemKeys,
+		Kem:             kemKeys,
 		ForceLogin:      forceLogin,
 		CaptchaID:       captchaID,
 		Captcha:         captcha,
@@ -407,12 +407,12 @@ func (a *API) SessionDelete(session string) error {
 }
 
 // WireGuardKeySet - update WG key
-func (a *API) WireGuardKeySet(session string, newPublicWgKey string, activePublicWgKey string, kemKeys types.KemPublicKeys) (responseObj types.SessionsWireGuardResponse, err error) {
+func (a *API) WireGuardKeySet(session string, newPublicWgKey string, activePublicWgKey string, kemKeys *types.KemPublicKeys) (responseObj types.SessionsWireGuardResponse, err error) {
 	request := &types.SessionWireGuardKeySetRequest{
 		Session:            session,
 		PublicKey:          newPublicWgKey,
 		ConnectedPublicKey: activePublicWgKey,
-		KemPublicKeys:      kemKeys,
+		Kem:                kemKeys,
 	}
 
 	resp := types.SessionsWireGuardResponse{}

@@ -22,11 +22,17 @@
 
 package types
 
+// KemPublicKey - public key of a KEM algorithm
+type KemPublicKey struct {
+	Alg string `json:"alg"` // algorithm name (liboqs identifier)
+	Key string `json:"key"` // base64
+}
+
 // KemPublicKeys in use for KEM: to exchange WG PresharedKey
 type KemPublicKeys struct {
-	KemPublicKey_Kyber1024             string `json:"kem_public_key1,omitempty"`
-	KemPublicKey_ClassicMcEliece348864 string `json:"kem_public_key2,omitempty"`
-	KemLibraryVersion                  string `json:"kem_library_version,omitempty"`
+	LibraryVersion string `json:"library_version,omitempty"`
+	// IMPORTANT! The order is important! It in use for PresharedKey calculation!
+	PublicKeys []KemPublicKey `json:"public_keys"`
 }
 
 // SessionNewRequest request to create new session
@@ -34,8 +40,8 @@ type SessionNewRequest struct {
 	AccountID  string `json:"username"`
 	ForceLogin bool   `json:"force"`
 
-	PublicKey string `json:"wg_public_key"`
-	KemPublicKeys
+	PublicKey string         `json:"wg_public_key"`
+	Kem       *KemPublicKeys `json:"kem,omitempty"`
 
 	CaptchaID       string `json:"captcha_id,omitempty"`
 	Captcha         string `json:"captcha,omitempty"`
@@ -54,8 +60,8 @@ type SessionStatusRequest struct {
 
 // SessionWireGuardKeySetRequest request to set new WK key for a session
 type SessionWireGuardKeySetRequest struct {
-	Session            string `json:"session_token"`
-	PublicKey          string `json:"public_key"`
-	ConnectedPublicKey string `json:"connected_public_key"`
-	KemPublicKeys
+	Session            string         `json:"session_token"`
+	PublicKey          string         `json:"public_key"`
+	ConnectedPublicKey string         `json:"connected_public_key"`
+	Kem                *KemPublicKeys `json:"kem,omitempty"`
 }

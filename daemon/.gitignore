@@ -23,6 +23,7 @@ References/Windows/kem/
 References/common/kem-helper/_out_linux/
 References/common/kem-helper/_out_macos/
 References/common/kem-helper/_out_windows/
+References/common/kem-helper/test/_tmp/
 .deps/
 References/Windows/etc/port.txt
 References/Windows/etc/eaa

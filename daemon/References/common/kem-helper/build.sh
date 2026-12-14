@@ -5,9 +5,9 @@
 # sudo apt install -y astyle cmake gcc ninja-build libssl-dev python3-pytest python3-pytest-xdist unzip xsltproc doxygen graphviz python3-yaml valgrind
 # #############################################################
 
-_LIBOQS_VERSION="0.15.0"
-
 _SCRIPT_DIR="$( cd "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
+. "$_SCRIPT_DIR/liboqs.conf"
+: "${LIBOQS_VERSION:?not defined in liboqs.conf}" "${LIBOQS_MINIMAL_BUILD_ALGS:?not defined in liboqs.conf}"
 _WORK_FOLDER=$_SCRIPT_DIR/_out_linux
 if [[ "$OSTYPE" == "darwin"* ]]; then
     _WORK_FOLDER=$_SCRIPT_DIR/_out_macos
@@ -85,15 +85,15 @@ else
 fi 
 cd $_LIBOQS_FOLDER
 
-echo "[*] Gettings liboqs v ${_LIBOQS_VERSION} sources ..."
+echo "[*] Gettings liboqs v ${LIBOQS_VERSION} sources ..."
 
-git clone  --depth 1 --branch ${_LIBOQS_VERSION} https://github.com/open-quantum-safe/liboqs.git
+git clone  --depth 1 --branch ${LIBOQS_VERSION} https://github.com/open-quantum-safe/liboqs.git
 cd liboqs
 
 echo "[*] Configuring and compiling liboqs ..."
 mkdir build && cd build
 
-# If KEM_HELPER_ALL_ALGS not defined - do minimal build (only kyber and mceliece KEMs)
+# If KEM_HELPER_ALL_ALGS not defined - do minimal build (only algorithms from liboqs.conf)
 if [ -n "${KEM_HELPER_ALL_ALGS}" ]; then
     echo "[*] Configuring liboqs (FULL build) ..."
     cmake -GNinja .. \
@@ -109,7 +109,7 @@ if [ -n "${KEM_HELPER_ALL_ALGS}" ]; then
 else
     echo "[*] Configuring liboqs (MINIMAL build) ..."
     cmake -GNinja .. \
-        -DOQS_MINIMAL_BUILD="KEM_kyber_1024;KEM_classic_mceliece_348864;" \
+        -DOQS_MINIMAL_BUILD="${LIBOQS_MINIMAL_BUILD_ALGS}" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=$_LIBOQS_INSTALL_FOLDER \
         -DOQS_BUILD_ONLY_LIB=ON \
