@@ -27,7 +27,7 @@ function IsDebug() {
 }
 
 export default {
-  MinRequiredDaemonVer: "3.16.1",
+  MinRequiredDaemonVer: "3.17.0",
 
   MinimizedUIWidth: 320,
   MaximizedUIWidth: 800,
