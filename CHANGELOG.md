@@ -2,6 +2,57 @@
 
 All notable changes to this project will be documented in this file.  
 
+## Version 3.17.1 - 2026-12-22
+
+[NEW] WireGuard quantum resistance now uses ML-KEM-1024, the standardized successor of Kyber1024
+[NEW] Warning when a WireGuard connection has no quantum resistance
+[IMPROVED] Stronger verification of app updates
+[IMPROVED] Clearer error messages when the IVPN servers cannot be reached
+[IMPROVED] Security and stability improvements
+[FIX] Fixed login failure on slow network connections
+[FIX] Fixed "API error 400" when logging in
+
+[Download IVPN Client for Windows x86_64](https://repo.ivpn.net/windows/bin/IVPN-Client-v3.17.1.exe)  
+SHA256: fa05ea314fb840ee49fd199ba9523cb4456ca1d84f5fc6a0262f378af3012f15  
+[Download IVPN Client for Windows arm64](https://repo.ivpn.net/windows/bin/IVPN-Client-v3.17.1-arm64.exe)  
+SHA256: a067800092fd834b451839f3e9bd9ae9648b8184de63c28008b01d86b9ceecd8  
+
+[Download IVPN Client for macOS (Intel)](https://repo.ivpn.net/macos/bin/IVPN-3.17.1.dmg)  
+SHA256: 379d79dcee1c158d60b08924f840be780b5f8d98cb33fc9c2db5e2911a14e7ab  
+[Download IVPN Client for macOS (M1)](https://repo.ivpn.net/macos/bin/IVPN-3.17.1-arm64.dmg)  
+SHA256: 123e181e97c5fd661c2f24afbdbf74ec4a606146de0530211d11f40fba3a9e50  
+
+[Download IVPN Client for Linux x86_64 (DEB)](https://repo.ivpn.net/stable/pool/ivpn_3.17.1_amd64.deb)  
+SHA256: 626bd09f15356a9aa1f38ff891e7211bc7ebdd9ed0cebbf82fef55bf50b90502  
+[Download IVPN Client UI for Linux x86_64 (DEB)](https://repo.ivpn.net/stable/pool/ivpn-ui_3.17.1_amd64.deb)  
+SHA256: 9caa192847f666ea6f15ce0e208852b011a735bde826e17d19215cb65cb8be3b  
+
+[Download IVPN Client for Linux x86_64 (RPM)](https://repo.ivpn.net/stable/pool/ivpn-3.17.1-1.x86_64.rpm)  
+SHA256: 65f2e6bb349683661614d8a5d67d9b92a5411ff924fe407df462f552c722216b  
+[Download IVPN Client UI for Linux x86_64 (RPM)](https://repo.ivpn.net/stable/pool/ivpn-ui-3.17.1-1.x86_64.rpm)  
+SHA256: 7b2d1d7ab0c9b04d3ce55298bc8ea3e7e4dae5aac01d60f58bd79d0c99b296eb  
+
+[Download IVPN Client for Linux arm64 (DEB)](https://repo.ivpn.net/stable/pool/ivpn_3.17.1_arm64.deb)  
+SHA256: b5573024e5798dd4c137da927e97fbe644fe4e12d7f5a2bcb59a73a3f0747812  
+[Download IVPN Client UI for Linux arm64 (DEB)](https://repo.ivpn.net/stable/pool/ivpn-ui_3.17.1_arm64.deb)  
+SHA256: ccf4b6014d2322837ac3fea1800b7f54c98ab6d9fc6042f3f8268f831b6a0d09  
+
+[Download IVPN Client for Linux arm64 (RPM)](https://repo.ivpn.net/stable/pool/ivpn-3.17.1-1.aarch64.rpm)  
+SHA256: e14ac53d26c9801ec890d0149308660f5d18894ab3c66e67b3b755d6ce7446f4  
+[Download IVPN Client UI for Linux arm64 (RPM)](https://repo.ivpn.net/stable/pool/ivpn-ui-3.17.1-1.aarch64.rpm)  
+SHA256: 39cce5fa61f957d4291062176a3d5aa5737c0f8edccbf75b49d05bcc06488d78  
+
+## Version 3.16.1 - 2026-10-08
+
+**Breaking Change (macOS): This release requires macOS 12 Monterey or later.** If you are using an earlier version of macOS, please do not update, as this version of the app is not compatible with your system.
+
+[NEW] (macOS) Split Tunnel: choose apps that bypass the VPN  
+
+[Download IVPN Client for macOS (Intel)](https://repo.ivpn.net/macos/bin/IVPN-3.16.1.dmg)  
+SHA256: f392087d0835592d5d9e62bdda68e905cc3f99b473f1fcc2b7abb4f286789dd7  
+[Download IVPN Client for macOS (M1)](https://repo.ivpn.net/macos/bin/IVPN-3.16.1-arm64.dmg)  
+SHA256: 27a1c4c13e2db82e8b9eec29fd0a4b88daefcd08023add16431ab6c4956e2938  
+
 ## Version 3.15.15 - 2026-09-03
 
 **Breaking Change (macOS): This release requires macOS 12 Monterey or later.** If you are using an earlier version of macOS, please do not update, as this version of the app is not compatible with your system.
