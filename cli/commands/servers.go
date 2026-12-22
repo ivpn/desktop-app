@@ -184,6 +184,15 @@ func (c *CmdServers) Run() error {
 			}
 		}
 
+		finalServer := finalServerDesc{
+			serverDesc:    s,
+			ISP:           firstHostIspStr,
+			IPVTunnel:     IPvInfo,
+			Ping:          pingStr,
+			FirstHost:     firstHostStr,
+			FirstHostLoad: firstHostLoadStr,
+		}
+
 		// Get ISP for first host (as it represent the server when we don't show hosts)
 		// if all hosts have the same ISP, show it, otherwise show "<multiple ISPs>"
 		if !c.hosts {
@@ -196,15 +205,6 @@ func (c *CmdServers) Run() error {
 					break
 				}
 			}
-		}
-
-		finalServer := finalServerDesc{
-			serverDesc:    s,
-			ISP:           firstHostIspStr,
-			IPVTunnel:     IPvInfo,
-			Ping:          pingStr,
-			FirstHost:     firstHostStr,
-			FirstHostLoad: firstHostLoadStr,
 		}
 
 		if c.hosts && len(s.Hosts) > 1 {
@@ -300,7 +300,7 @@ func (c *CmdServers) Run() error {
 	if c.outputFormat == "json" && len(finalSvrList) > 0 {
 		jsonData, err := json.MarshalIndent(finalSvrList, "", "  ")
 		if err != nil {
-			return fmt.Errorf("failed to marshal servers to JSON: %v", err)
+			return fmt.Errorf("failed to output servers' metadata in JSON: %v", err)
 		}
 		fmt.Fprintln(w, string(jsonData))
 	}
