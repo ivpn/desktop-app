@@ -4,13 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## Version 3.17.1 - 2026-12-22
 
-[NEW] WireGuard quantum resistance now uses ML-KEM-1024, the standardized successor of Kyber1024
-[NEW] Warning when a WireGuard connection has no quantum resistance
-[IMPROVED] Stronger verification of app updates
-[IMPROVED] Clearer error messages when the IVPN servers cannot be reached
-[IMPROVED] Security and stability improvements
-[FIX] Fixed login failure on slow network connections
-[FIX] Fixed "API error 400" when logging in
+[NEW] WireGuard quantum resistance now uses ML-KEM-1024, the standardized successor of Kyber1024  
+[NEW] Warning when a WireGuard connection has no quantum resistance  
+[IMPROVED] Stronger verification of app updates  
+[IMPROVED] Clearer error messages when the IVPN servers cannot be reached  
+[IMPROVED] Security and stability improvements  
+[FIX] Fixed login failure on slow network connections  
+[FIX] Fixed "API error 400" when logging in  
 
 [Download IVPN Client for Windows x86_64](https://repo.ivpn.net/windows/bin/IVPN-Client-v3.17.1.exe)  
 SHA256: fa05ea314fb840ee49fd199ba9523cb4456ca1d84f5fc6a0262f378af3012f15  
