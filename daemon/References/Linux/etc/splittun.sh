@@ -378,13 +378,11 @@ function init()
     ##############################################
     # Firewall rules for packets coming from cgroup
     ##############################################       
-    init_iptables  ${_bin_iptables} ${_def_interface_name} ${_is_inversed_blocked}
+    # Quote every argument: an empty default interface has to arrive as an empty word, otherwise
+    # the next parameter takes its place inside init_iptables.
+    init_iptables  ${_bin_iptables} "${_def_interface_name}" "${_is_inversed_blocked}"
     if [ -f /proc/net/if_inet6 ]; then
-        block=0
-        if [ ! ${_is_inversed_blocked} -eq 0 ] || [ ! ${_is_inversed_blocked_ipv6} -eq 0 ]; then 
-            block=1
-        fi
-        init_iptables  ${_bin_ip6tables} ${_def_interface_nameIPv6} ${block}
+        init_iptables  ${_bin_ip6tables} "${_def_interface_nameIPv6}" "$( inverseBlockFlag )"
     fi
 
     ##############################################
@@ -461,6 +459,58 @@ function updateRoutes()
     fi
 }
 
+# '1' when communication of 'splitted' apps has to be blocked, '0' otherwise
+function inverseBlockFlag()
+{
+    if [ ! ${_is_inversed_blocked} -eq 0 ] || [ ! ${_is_inversed_blocked_ipv6} -eq 0 ]; then
+        echo 1
+        return 0
+    fi
+    echo 0
+}
+
+# 'update-routes' receives no flags: read the inverse settings 'start' saved
+function restoreInverseFlags()
+{
+    local _tempDir="$( getBackupFolderPath )"
+    if [ -f ${_tempDir}/is_inversed ]; then
+        _is_inversed="$( cat ${_tempDir}/is_inversed )"
+    fi
+    if [ -f ${_tempDir}/is_inversed_blocked ]; then
+        _is_inversed_blocked="$( cat ${_tempDir}/is_inversed_blocked )"
+    fi
+    if [ -f ${_tempDir}/is_inversed_blocked_ipv6 ]; then
+        _is_inversed_blocked_ipv6="$( cat ${_tempDir}/is_inversed_blocked_ipv6 )"
+    fi
+}
+
+# The IPv6 rules are built from the interface the system had when 'start' ran, and updateRoutes never
+# rewrites them. When the IPv6 default route arrived later, repair them here, once, as soon as the
+# interface is known. Rebuilding on every network change would drop the rules and reopen them again.
+function updateIPv6Rules()
+{
+    if [ ! -f /proc/net/if_inet6 ] || [ -z "${_def_interface_nameIPv6}" ]; then
+        return 0
+    fi
+    if [ ! -d ${_cgroup_folder} ]; then
+        return 0
+    fi
+    # 'init' writes the IPv6 policy rule only while it creates the routing table, so a route that
+    # arrives later leaves marked IPv6 packets without it.
+    if ${_bin_grep} -E "^[0-9]+\s+${_routing_table_name}\s*$" /etc/iproute2/rt_tables &>/dev/null ; then
+        if [ -z "$( ${_bin_ip} -6 rule list fwmark ${_packets_fwmark_value} table ${_routing_table_name} )" ]; then
+            ${_bin_ip} -6 rule add fwmark ${_packets_fwmark_value} table ${_routing_table_name}
+        fi
+    fi
+    local nat_rule="$( get_first_chain_rule ${_bin_ip6tables} IVPN_ST_POSTROUTING nat )"
+    case "${nat_rule}" in
+        *"-o ${_def_interface_nameIPv6} "*) return 0 ;;
+    esac
+    restoreInverseFlags
+    clear_iptables ${_bin_ip6tables} &>/dev/null
+    init_iptables  ${_bin_ip6tables} "${_def_interface_nameIPv6}" "$( inverseBlockFlag )"
+}
+
 function clean()
 {
     ##############################################
@@ -532,6 +582,10 @@ function backup()
     mkdir -p ${_tempDir}
 
     echo ${_def_interface_name} > ${_tempDir}/def_interface
+    # 'update-routes' is a separate process and is told no flags, so the inverse settings are kept here
+    echo ${_is_inversed} > ${_tempDir}/is_inversed
+    echo ${_is_inversed_blocked} > ${_tempDir}/is_inversed_blocked
+    echo ${_is_inversed_blocked_ipv6} > ${_tempDir}/is_inversed_blocked_ipv6
     if [ -f /proc/sys/net/ipv4/conf/${_def_interface_name}/rp_filter ]; then        
         cat /proc/sys/net/ipv4/conf/${_def_interface_name}/rp_filter >  ${_tempDir}/${_def_interface_name}-rp_filter
     fi
@@ -801,7 +855,8 @@ elif [[ $1 = "update-routes" ]] ; then
     shift 
     detectDefRouteVars
 
-    updateRoutes $@  
+    updateRoutes $@
+    updateIPv6Rules
 
 elif [[ $1 = "info" ]] ; then
     shift 
