@@ -84,8 +84,8 @@ func (c *CmdServers) Init() {
 	c.Initialize("servers", "Show servers list\n(FILTER - optional parameter: show only servers which contains FILTER in server description)")
 	c.DefaultStringVar(&c.filter, "FILTER")
 
-	c.StringVar(&c.proto, "p", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg")
-	c.StringVar(&c.proto, "protocol", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg")
+	c.StringVarOneOf(&c.proto, "p", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg", []string{"OpenVPN", "ovpn", "WireGuard", "wg"})
+	c.StringVarOneOf(&c.proto, "protocol", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg", []string{"OpenVPN", "ovpn", "WireGuard", "wg"})
 
 	c.BoolVar(&c.location, "l", false, "Apply FILTER to server location (Hostname)")
 	c.BoolVar(&c.location, "location", false, "Apply FILTER to server location (Hostname)")
@@ -105,8 +105,8 @@ func (c *CmdServers) Init() {
 
 	c.BoolVar(&c.filterInvert, "filter_invert", false, "Invert filtering result")
 
-	c.StringVar(&c.outputFormat, "o", "text", "OUPUT", "Output format: text|json")
-	c.StringVar(&c.outputFormat, "output", "text", "OUTPUT", "Output format: text|json")
+	c.StringVarOneOf(&c.outputFormat, "o", "text", "OUPUT", "Output format: text|json", []string{"text", "json"})
+	c.StringVarOneOf(&c.outputFormat, "output", "text", "OUTPUT", "Output format: text|json", []string{"text", "json"})
 }
 func (c *CmdServers) Run() error {
 	var servers apitypes.ServersInfoResponse
