@@ -23,7 +23,9 @@
 package commands
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strings"
@@ -53,14 +55,37 @@ type CmdServers struct {
 	hosts        bool
 	load         bool
 	filterInvert bool
+	outputFormat string
+}
+
+type extraHostConf struct {
+	ISP       string `json:"isp"`
+	IPVTunnel string `json:"ipv_tunnel"`
+	Hostname  string `json:"hostname"`
+	Ping      string `json:"ping,omitempty"`
+	Load      string `json:"load,omitempty"`
+}
+
+type finalServerDesc struct {
+	serverDesc
+	ISP           string          `json:"isp"`
+	IPVTunnel     string          `json:"ipv_tunnel"`
+	Ping          string          `json:"ping,omitempty"`
+	FirstHost     string          `json:"first_host"`
+	FirstHostLoad string          `json:"first_host_load,omitempty"`
+	ExtraHosts    []extraHostConf `json:"extra_hosts,omitempty"`
+}
+
+func writeRow(w io.Writer, cells ...string) {
+	fmt.Fprintln(w, strings.Join(cells, "\t")+"\t")
 }
 
 func (c *CmdServers) Init() {
 	c.Initialize("servers", "Show servers list\n(FILTER - optional parameter: show only servers which contains FILTER in server description)")
 	c.DefaultStringVar(&c.filter, "FILTER")
 
-	c.StringVar(&c.proto, "p", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg")
-	c.StringVar(&c.proto, "protocol", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg")
+	c.StringVarOneOf(&c.proto, "p", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg", []string{"OpenVPN", "ovpn", "WireGuard", "wg"})
+	c.StringVarOneOf(&c.proto, "protocol", "", "PROTOCOL", "Protocol type OpenVPN|ovpn|WireGuard|wg", []string{"OpenVPN", "ovpn", "WireGuard", "wg"})
 
 	c.BoolVar(&c.location, "l", false, "Apply FILTER to server location (Hostname)")
 	c.BoolVar(&c.location, "location", false, "Apply FILTER to server location (Hostname)")
@@ -79,6 +104,9 @@ func (c *CmdServers) Init() {
 	c.BoolVar(&c.load, "load", false, "Show load info for each host")
 
 	c.BoolVar(&c.filterInvert, "filter_invert", false, "Invert filtering result")
+
+	c.StringVarOneOf(&c.outputFormat, "o", "text", "OUPUT", "Output format: text|json", []string{"text", "json"})
+	c.StringVarOneOf(&c.outputFormat, "output", "text", "OUTPUT", "Output format: text|json", []string{"text", "json"})
 }
 func (c *CmdServers) Run() error {
 	var servers apitypes.ServersInfoResponse
@@ -119,39 +147,27 @@ func (c *CmdServers) Run() error {
 
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 1, ' ', tabwriter.AlignRight|tabwriter.Debug)
 
-	pingHeader := ""
-	hostsHeader := ""
-	hostsLoadHeader := ""
-	if c.ping {
-		pingHeader = "PING\t"
-	}
-	if c.hosts {
-		hostsHeader = "HOSTS\t"
-		if c.load {
-			hostsLoadHeader = "LOAD\t"
-		}
-	}
-
-	fmt.Fprintln(w, "PROTOCOL\tLOCATION\tCITY\tCOUNTRY\tISP\tIPv? tunnel\t"+pingHeader+hostsHeader+hostsLoadHeader)
-
 	helloResp := _proto.GetHelloResponse()
 	isWgDisabled := len(helloResp.DisabledFunctions.WireGuardError) > 0
 	isOpenVPNDisabled := len(helloResp.DisabledFunctions.OpenVPNError) > 0
 
 	svrs := serversFilter(isWgDisabled, isOpenVPNDisabled,
 		slist, c.filter, c.proto, c.location, c.city, c.countryCode, c.country, c.filterInvert)
+
+	finalSvrList := []finalServerDesc{}
+
 	for _, s := range svrs {
-		str := ""
+		// str := ""
 		IPvInfo := "IPv4"
-		if s.isIPv6Tunnel {
+		if s.IsIPv6Tunnel {
 			IPvInfo = "IPv4/IPv6"
 		}
 
 		pingStr := ""
 		if c.ping {
-			pingStr = " ?  \t"
-			if s.pingMs > 0 {
-				pingStr = fmt.Sprintf("%dms\t", s.pingMs)
+			pingStr = " ?  "
+			if s.PingMs > 0 {
+				pingStr = fmt.Sprintf("%dms", s.PingMs)
 			}
 		}
 
@@ -159,52 +175,134 @@ func (c *CmdServers) Run() error {
 		firstHostLoadStr := ""
 		firstHostIspStr := ""
 		if c.hosts {
-			firstHostStr = "\t"
-			if len(s.hosts) > 0 {
-				firstHostIspStr = s.hosts[0].isp
-				firstHostStr = s.hosts[0].hostname + "\t"
+			if len(s.Hosts) > 0 {
+				firstHostIspStr = s.Hosts[0].ISP
+				firstHostStr = s.Hosts[0].Hostname
 				if c.load {
-
-					firstHostLoadStr = fmt.Sprintf("%d", int(s.hosts[0].load+0.5)) + "%\t"
+					firstHostLoadStr = fmt.Sprintf("%d", int(s.Hosts[0].Load+0.5)) + "%"
 				}
 			}
+		}
+
+		finalServer := finalServerDesc{
+			serverDesc:    s,
+			ISP:           firstHostIspStr,
+			IPVTunnel:     IPvInfo,
+			Ping:          pingStr,
+			FirstHost:     firstHostStr,
+			FirstHostLoad: firstHostLoadStr,
 		}
 
 		// Get ISP for first host (as it represent the server when we don't show hosts)
 		// if all hosts have the same ISP, show it, otherwise show "<multiple ISPs>"
 		if !c.hosts {
-			for i, h := range s.hosts {
+			for i, h := range s.Hosts {
 				if i == 0 {
-					firstHostIspStr = h.isp
+					firstHostIspStr = h.ISP
 				}
-				if strings.Compare(firstHostIspStr, h.isp) != 0 {
+				if strings.Compare(firstHostIspStr, h.ISP) != 0 {
 					firstHostIspStr = "<multiple ISPs>"
 					break
 				}
 			}
 		}
 
-		str = fmt.Sprintf("%s\t%s\t%s (%s)\t %s\t%s\t%s\t%s%s%s", s.protocol, s.gateway, s.city, s.countryCode, s.country, firstHostIspStr, IPvInfo, pingStr, firstHostStr, firstHostLoadStr)
-		fmt.Fprintln(w, str)
-
-		if c.hosts && len(s.hosts) > 1 {
-			for _, h := range s.hosts[1:] {
+		if c.hosts && len(s.Hosts) > 1 {
+			for _, h := range s.Hosts[1:] {
+				extraHost := extraHostConf{
+					ISP:       h.ISP,
+					IPVTunnel: IPvInfo,
+					Hostname:  h.Hostname,
+				}
 				if c.ping {
-					pingStr = " ?  \t"
-					if h.pingMs > 0 {
-						pingStr = fmt.Sprintf("%dms\t", h.pingMs)
+					pingStr = " ?  "
+					if h.PingMs > 0 {
+						pingStr = fmt.Sprintf("%dms", h.PingMs)
+						extraHost.Ping = pingStr
 					}
 				}
 
 				loadStr := ""
 				if c.load {
-					loadStr = fmt.Sprintf("%d", int(h.load+0.5)) + "%\t"
+					loadStr = fmt.Sprintf("%d", int(h.Load+0.5)) + "%"
+					extraHost.Load = loadStr
 				}
-				str = fmt.Sprintf("%s\t%s\t%s %s\t %s\t%s\t%s\t%s%s%s", "", "", "", "", "", h.isp, "", pingStr, h.hostname+"\t", loadStr)
-				fmt.Fprintln(w, str)
+
+				finalServer.ExtraHosts = append(finalServer.ExtraHosts, extraHost)
 			}
 		}
 
+		finalSvrList = append(finalSvrList, finalServer)
+	}
+
+	if (c.outputFormat == "text") && len(finalSvrList) > 0 {
+		pingHeader := ""
+		hostsHeader := ""
+		hostsLoadHeader := ""
+		if c.ping {
+			pingHeader = "PING\t"
+		}
+		if c.hosts {
+			hostsHeader = "HOSTS\t"
+			if c.load {
+				hostsLoadHeader = "LOAD\t"
+			}
+		}
+		fmt.Fprintln(w, "PROTOCOL\tLOCATION\tCITY\tCOUNTRY\tISP\tIPv? tunnel\t"+pingHeader+hostsHeader+hostsLoadHeader)
+
+		for _, s := range finalSvrList {
+			row := []string{
+				s.Protocol,
+				s.Gateway,
+				fmt.Sprintf("%s (%s)", s.City, s.CountryCode),
+				s.Country,
+				s.ISP,
+				s.IPVTunnel,
+			}
+
+			if c.ping {
+				row = append(row, s.Ping)
+			}
+
+			if c.hosts {
+				row = append(row, s.FirstHost)
+				if c.load {
+					row = append(row, s.FirstHostLoad)
+				}
+			}
+
+			writeRow(w, row...)
+
+			for _, h := range s.ExtraHosts {
+				extraRow := []string{
+					"",
+					"",
+					"",
+					"",
+					h.ISP,
+					h.IPVTunnel,
+				}
+				if c.ping {
+					extraRow = append(extraRow, h.Ping)
+				}
+				if c.hosts {
+					extraRow = append(extraRow, h.Hostname)
+					if c.load {
+						extraRow = append(extraRow, h.Load)
+					}
+				}
+				writeRow(w, extraRow...)
+			}
+		}
+
+	}
+
+	if c.outputFormat == "json" && len(finalSvrList) > 0 {
+		jsonData, err := json.MarshalIndent(finalSvrList, "", "  ")
+		if err != nil {
+			return fmt.Errorf("failed to output servers' metadata in JSON: %v", err)
+		}
+		fmt.Fprintln(w, string(jsonData))
 	}
 
 	w.Flush()
@@ -259,9 +357,9 @@ func serversListByVpnType(servers apitypes.ServersInfoResponse, t ivpnclient.Vpn
 				if len(h.IPv6.LocalIP) > 0 {
 					isIPv6Tunnel = true
 				}
-				hosts = append(hosts, hostDesc{host: strings.TrimSpace(h.Host), hostname: strings.TrimSpace(h.Hostname), load: h.Load, isp: h.ISP})
+				hosts = append(hosts, hostDesc{Host: strings.TrimSpace(h.Host), Hostname: strings.TrimSpace(h.Hostname), Load: h.Load, ISP: h.ISP})
 			}
-			ret = append(ret, serverDesc{protocol: ProtoName_WireGuard, gateway: s.Gateway, city: s.City, countryCode: s.CountryCode, country: s.Country, isp: s.ISP, hosts: hosts, isIPv6Tunnel: isIPv6Tunnel})
+			ret = append(ret, serverDesc{Protocol: ProtoName_WireGuard, Gateway: s.Gateway, City: s.City, CountryCode: s.CountryCode, Country: s.Country, ISP: s.ISP, Hosts: hosts, IsIPv6Tunnel: isIPv6Tunnel})
 		}
 	} else {
 		ret = make([]serverDesc, 0, len(servers.OpenvpnServers))
@@ -270,9 +368,9 @@ func serversListByVpnType(servers apitypes.ServersInfoResponse, t ivpnclient.Vpn
 			hosts := make([]hostDesc, 0, len(s.Hosts))
 
 			for _, h := range s.Hosts {
-				hosts = append(hosts, hostDesc{host: strings.TrimSpace(h.Host), hostname: strings.TrimSpace(h.Hostname), load: h.Load, isp: h.ISP})
+				hosts = append(hosts, hostDesc{Host: strings.TrimSpace(h.Host), Hostname: strings.TrimSpace(h.Hostname), Load: h.Load, ISP: h.ISP})
 			}
-			ret = append(ret, serverDesc{protocol: ProtoName_OpenVPN, gateway: s.Gateway, city: s.City, countryCode: s.CountryCode, country: s.Country, isp: s.ISP, hosts: hosts})
+			ret = append(ret, serverDesc{Protocol: ProtoName_OpenVPN, Gateway: s.Gateway, City: s.City, CountryCode: s.CountryCode, Country: s.Country, ISP: s.ISP, Hosts: hosts})
 		}
 	}
 	return ret
@@ -283,10 +381,10 @@ func serversFilter(isWgDisabled bool, isOvpnDisabled bool, servers []serverDesc,
 		oldSvrs := servers
 		servers = make([]serverDesc, 0, len(oldSvrs))
 		for _, s := range oldSvrs {
-			if isWgDisabled && s.protocol == ProtoName_WireGuard {
+			if isWgDisabled && s.Protocol == ProtoName_WireGuard {
 				continue
 			}
-			if isOvpnDisabled && s.protocol == ProtoName_OpenVPN {
+			if isOvpnDisabled && s.Protocol == ProtoName_OpenVPN {
 				continue
 			}
 			servers = append(servers, s)
@@ -304,7 +402,7 @@ func serversFilter(isWgDisabled bool, isOvpnDisabled bool, servers []serverDesc,
 		isOK := false
 
 		if len(proto) > 0 {
-			sProto, err1 := getVpnTypeByFlag(s.protocol)
+			sProto, err1 := getVpnTypeByFlag(s.Protocol)
 			fProto, err2 := getVpnTypeByFlag(proto)
 			if sProto != fProto || err1 != nil || err2 != nil {
 				continue
@@ -315,21 +413,21 @@ func serversFilter(isWgDisabled bool, isOvpnDisabled bool, servers []serverDesc,
 			isOK = true
 		}
 
-		if (checkAll || useGw) && strings.ToLower(s.gateway) == mask {
+		if (checkAll || useGw) && strings.ToLower(s.Gateway) == mask {
 			isOK = true
 		}
-		if (checkAll || useCity) && strings.Contains(strings.ToLower(s.city), mask) {
+		if (checkAll || useCity) && strings.Contains(strings.ToLower(s.City), mask) {
 			isOK = true
 		}
-		if (checkAll || useCCode) && strings.ToLower(s.countryCode) == mask {
+		if (checkAll || useCCode) && strings.ToLower(s.CountryCode) == mask {
 			isOK = true
 		}
-		if (checkAll || useCountry) && strings.Contains(strings.ToLower(s.country), mask) {
+		if (checkAll || useCountry) && strings.Contains(strings.ToLower(s.Country), mask) {
 			isOK = true
 		}
 
-		for _, h := range s.hosts {
-			if h.hostname == mask {
+		for _, h := range s.Hosts {
+			if h.Hostname == mask {
 				isOK = true
 				break
 			}
@@ -359,10 +457,10 @@ func serversPing(servers []serverDesc, needSort bool, vpnTypePrioritized *vpn.Ty
 		for i, s := range servers {
 			serverPing := 0
 			// set ping result for each host
-			for j, h := range s.hosts {
-				if h.host == pr.Host {
-					h.pingMs = pr.Ping
-					s.hosts[j] = h
+			for j, h := range s.Hosts {
+				if h.Host == pr.Host {
+					h.PingMs = pr.Ping
+					s.Hosts[j] = h
 					if serverPing <= 0 || serverPing > pr.Ping {
 						serverPing = pr.Ping
 					}
@@ -370,7 +468,7 @@ func serversPing(servers []serverDesc, needSort bool, vpnTypePrioritized *vpn.Ty
 			}
 			// set min ping result for server
 			if serverPing > 0 {
-				s.pingMs = serverPing
+				s.PingMs = serverPing
 				servers[i] = s
 			}
 		}
@@ -378,15 +476,15 @@ func serversPing(servers []serverDesc, needSort bool, vpnTypePrioritized *vpn.Ty
 
 	if needSort {
 		sort.Slice(servers, func(i, j int) bool {
-			if servers[i].pingMs == 0 && servers[j].pingMs == 0 {
-				return strings.Compare(servers[i].city, servers[j].city) < 0
-			} else if servers[i].pingMs <= 0 {
+			if servers[i].PingMs == 0 && servers[j].PingMs == 0 {
+				return strings.Compare(servers[i].City, servers[j].City) < 0
+			} else if servers[i].PingMs <= 0 {
 				return true
-			} else if servers[j].pingMs <= 0 {
+			} else if servers[j].PingMs <= 0 {
 				return false
 			}
 
-			return servers[i].pingMs > servers[j].pingMs
+			return servers[i].PingMs > servers[j].PingMs
 		})
 	}
 
@@ -394,25 +492,25 @@ func serversPing(servers []serverDesc, needSort bool, vpnTypePrioritized *vpn.Ty
 }
 
 type hostDesc struct {
-	hostname string
-	host     string // ip
-	pingMs   int
-	load     float32
-	isp      string
+	Hostname string  `json:"hostname"`
+	Host     string  `json:"host"`
+	PingMs   int     `json:"ping_ms,omitempty"`
+	Load     float32 `json:"load"`
+	ISP      string  `json:"isp"`
 }
 
 type serverDesc struct {
-	protocol     string
-	gateway      string
-	city         string
-	countryCode  string
-	country      string
-	isp          string
-	hosts        []hostDesc
-	pingMs       int
-	isIPv6Tunnel bool
+	Protocol     string     `json:"protocol"`
+	Gateway      string     `json:"gateway"`
+	City         string     `json:"city"`
+	CountryCode  string     `json:"country_code"`
+	Country      string     `json:"country"`
+	ISP          string     `json:"isp"`
+	Hosts        []hostDesc `json:"hosts,omitempty"`
+	PingMs       int        `json:"ping_ms,omitempty"`
+	IsIPv6Tunnel bool       `json:"is_ipv6_tunnel,omitempty"`
 }
 
 func (s *serverDesc) String() string {
-	return fmt.Sprintf("%s, %s (%s), %s", s.gateway, s.city, s.countryCode, s.country)
+	return fmt.Sprintf("%s, %s (%s), %s", s.Gateway, s.City, s.CountryCode, s.Country)
 }

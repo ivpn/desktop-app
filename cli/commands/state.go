@@ -115,8 +115,8 @@ func showState() error {
 func getServerInfoByIP(servers []serverDesc, ip string) string {
 	ip = strings.TrimSpace(ip)
 	for _, s := range servers {
-		for _, h := range s.hosts {
-			if ip == strings.TrimSpace(h.host) {
+		for _, h := range s.Hosts {
+			if ip == strings.TrimSpace(h.Host) {
 				return ConnectedServerInfo(s, h)
 			}
 		}
@@ -131,8 +131,8 @@ func getServerInfoByHostName(servers []serverDesc, hostname string) string {
 	}
 
 	for _, s := range servers {
-		for _, h := range s.hosts {
-			hn := strings.ToLower(strings.TrimSpace(h.hostname))
+		for _, h := range s.Hosts {
+			hn := strings.ToLower(strings.TrimSpace(h.Hostname))
 			if hn == hostname {
 				return ConnectedServerInfo(s, h)
 			}
@@ -142,5 +142,5 @@ func getServerInfoByHostName(servers []serverDesc, hostname string) string {
 }
 
 func ConnectedServerInfo(s serverDesc, host hostDesc) string {
-	return fmt.Sprintf("%s [%s], %s (%s), %s", s.gateway, host.hostname, s.city, s.countryCode, s.country)
+	return fmt.Sprintf("%s [%s], %s (%s), %s", s.Gateway, host.Hostname, s.City, s.CountryCode, s.Country)
 }

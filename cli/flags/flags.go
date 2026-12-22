@@ -52,6 +52,11 @@ type CmdInfo struct {
 	argIsAllowed        map[string]func() bool // variable name -> func which returns 'false' when argument is not applicable for current environment
 }
 
+type oneOfValue struct {
+	p       *string
+	allowed []string
+}
+
 // Initialize initialises object
 func (c *CmdInfo) Initialize(name, description string) {
 	c.argNames = make(map[string]string)
@@ -224,6 +229,31 @@ func (c *CmdInfo) StringVar(p *string, name string, defValue string, argNAme str
 	c.argNames[name] = argNAme
 	c.saveFlagHelpOrder(usage)
 }
+
+func (v *oneOfValue) String() string {
+	if v == nil || v.p == nil {
+		return ""
+	}
+	return *v.p
+}
+
+func (v *oneOfValue) Set(s string) error {
+	for _, allowedValue := range v.allowed {
+		if strings.EqualFold(s, allowedValue) {
+			*v.p = allowedValue
+			return nil
+		}
+	}
+	return fmt.Errorf("values must be one of: %s", strings.Join(v.allowed, ", "))
+}
+
+func (c *CmdInfo) StringVarOneOf(p *string, name string, defValue string, argName string, usage string, allowed []string) {
+	*p = defValue
+	c.fs.Var(&oneOfValue{p: p, allowed: allowed}, name, usage)
+	c.argNames[name] = argName
+	c.saveFlagHelpOrder(usage)
+}
+
 func (c *CmdInfo) StringVarEx(p *string, name string, defValue string, argNAme string, usage string, isAllowedFunc func() bool) {
 	c.StringVar(p, name, defValue, argNAme, usage)
 	if isAllowedFunc != nil {

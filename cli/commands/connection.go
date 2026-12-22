@@ -390,16 +390,16 @@ func (c *CmdConnect) Run() (retError error) {
 			entrySvr := entrySvrs[0]
 			exitSvr := exitSvrs[0]
 
-			if entrySvr.gateway == exitSvr.gateway {
+			if entrySvr.Gateway == exitSvr.Gateway {
 				return flags.BadParameter{Message: "unable to use same entry- and exit- servers"}
 			}
 
-			if entrySvr.countryCode == exitSvr.countryCode {
+			if entrySvr.CountryCode == exitSvr.CountryCode {
 				fmt.Println("Warning! Entry- and exit- servers located in the same country.")
 			}
 
-			c.gateway = entrySvr.gateway
-			c.multihopExitSvr = exitSvr.gateway
+			c.gateway = entrySvr.Gateway
+			c.multihopExitSvr = exitSvr.Gateway
 		} else { //SINGLE-HOP
 			svrs = serversFilter(isWgDisabled, isOpenVPNDisabled, svrs, c.gateway, c.filter_proto, c.filter_location, c.filter_city, c.filter_countryCode, c.filter_country, c.filter_invert)
 
@@ -421,10 +421,10 @@ func (c *CmdConnect) Run() (retError error) {
 					}
 				}
 				fastestSrv := svrs[len(svrs)-1]
-				if fastestSrv.pingMs == 0 {
+				if fastestSrv.PingMs == 0 {
 					fmt.Println("WARNING! Servers pinging problem.")
 				}
-				srvID = fastestSrv.gateway
+				srvID = fastestSrv.Gateway
 			}
 
 			// if we not found required server before (by 'fastest' option)
@@ -457,9 +457,9 @@ func (c *CmdConnect) Run() (retError error) {
 				}
 
 				if rnd, err := rand.Int(rand.Reader, big.NewInt(int64(len(svrs)))); err == nil {
-					srvID = svrs[rnd.Int64()].gateway
+					srvID = svrs[rnd.Int64()].Gateway
 				} else {
-					srvID = svrs[0].gateway
+					srvID = svrs[0].Gateway
 				}
 			}
 			c.gateway = srvID
